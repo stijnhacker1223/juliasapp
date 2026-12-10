@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Julia's Shop</title>
+<meta name="theme-color" content="#ff5fa2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Julia's Shop">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Nunito:ital,wght@1,400;1,600;1,800&display=swap">
+<style>
+:root{
+  --pink:#ff5fa2; --pink2:#ff8cc0; --pink-soft:#ffd6e7; --pink-bg:#fff0f6;
+  --blue:#4aa8ff; --blue2:#8fd0ff; --ink:#5c1f40; --muted:#a2607f;
+  --script:'Dancing Script','Snell Roundhand',cursive;
+  --body:'Nunito','Trebuchet MS',sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html{-webkit-text-size-adjust:100%}
+body{overscroll-behavior:none;-webkit-touch-callout:none}
+/* Live shoppen en winkelmandje hebben een server nodig en werken niet op GitHub Pages */
+.nav[data-p="live"],.nav[data-p="cart"],.cartb{display:none!important}
+html,body{margin:0;height:100%;background:var(--pink-bg);color:var(--ink);font-family:var(--body);font-style:italic;overflow:hidden}
+h1,h2,h3{font-family:var(--script);font-weight:700;margin:0}
+
+/* ---------- Loading ---------- */
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,#ff8cc0,#ff5fa2 60%,#ff79b0);color:#fff;transition:opacity .6s,visibility .6s}
+#splash.hide{opacity:0;visibility:hidden}
+#splash .bag{font-size:84px;animation:bounce 1.2s ease-in-out infinite}
+#splash h1{font-size:52px;text-shadow:0 4px 14px rgba(120,20,70,.3);margin-top:6px}
+#splash p{margin:4px 0 36px;opacity:.9}
+.bar{width:68%;max-width:320px;height:16px;border-radius:99px;background:rgba(255,255,255,.35);overflow:hidden;box-shadow:inset 0 2px 5px rgba(0,0,0,.12)}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--blue2));
+  box-shadow:0 0 14px rgba(74,168,255,.9)}
+#pct{margin-top:10px;font-size:14px;font-weight:800}
+.floaty{position:absolute;font-size:26px;opacity:.55;animation:rise 7s linear infinite}
+@keyframes bounce{50%{transform:translateY(-14px) rotate(-4deg)}}
+@keyframes rise{from{transform:translateY(0)}to{transform:translateY(-110vh)}}
+
+/* ---------- Layout ---------- */
+header{position:fixed;top:0;left:0;right:0;height:calc(60px + env(safe-area-inset-top,0px));z-index:20;display:flex;align-items:center;gap:12px;padding:env(safe-area-inset-top,0px) 14px 0;
+  background:linear-gradient(90deg,var(--pink),var(--pink2));color:#fff;box-shadow:0 4px 16px rgba(255,95,162,.4)}
+header h1{font-size:30px;flex:1;text-shadow:0 2px 6px rgba(120,20,70,.25)}
+.burger{width:42px;height:42px;border:0;border-radius:14px;background:rgba(255,255,255,.25);color:#fff;font-size:24px}
+main{position:absolute;top:calc(60px + env(safe-area-inset-top,0px));bottom:0;left:0;right:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 16px calc(40px + env(safe-area-inset-bottom,0px))}
+.page{display:none;animation:fade .35s}
+.page.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}}
+.card{background:#fff;border-radius:24px;padding:18px;box-shadow:0 8px 24px rgba(255,95,162,.18);margin-bottom:16px}
+h2{font-size:34px;color:var(--pink)}
+.sub{color:var(--muted);margin:2px 0 14px}
+
+/* ---------- Drawer ---------- */
+#scrim{position:fixed;inset:0;background:rgba(92,31,64,.45);z-index:30;opacity:0;visibility:hidden;transition:.3s}
+#scrim.open{opacity:1;visibility:visible}
+#drawer{overflow-y:auto;position:fixed;top:0;bottom:0;left:0;width:78%;max-width:320px;z-index:40;transform:translateX(-105%);transition:transform .3s;
+  background:linear-gradient(180deg,#fff,var(--pink-bg));padding:calc(26px + env(safe-area-inset-top,0px)) 18px calc(26px + env(safe-area-inset-bottom,0px));box-shadow:6px 0 30px rgba(92,31,64,.25);border-radius:0 28px 28px 0}
+#drawer.open{transform:none}
+#drawer .brand{font-family:var(--script);font-size:38px;color:var(--pink);margin-bottom:22px}
+#drawer .group{font-family:var(--script);font-size:26px;color:var(--blue);margin:22px 0 6px 6px}
+.nav{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;font:inherit;font-weight:800;font-size:18px;color:var(--ink);
+  padding:14px;border-radius:18px;text-align:left}
+.nav.active{background:linear-gradient(90deg,var(--pink-soft),#fff);color:var(--pink)}
+
+/* ---------- Shop form ---------- */
+label{display:block;font-weight:800;font-size:14px;margin:12px 0 5px;color:var(--muted)}
+input{width:100%;font:inherit;font-weight:600;color:var(--ink);padding:14px 16px;border-radius:16px;border:2px solid var(--pink-soft);background:var(--pink-bg);outline:none}
+input:focus{border-color:var(--pink)}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.btn{width:100%;margin-top:16px;border:0;border-radius:18px;padding:16px;font:inherit;font-weight:800;font-size:18px;color:#fff;
+  background:linear-gradient(90deg,var(--pink),var(--pink2));box-shadow:0 8px 18px rgba(255,95,162,.45)}
+.btn:active{transform:scale(.97)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:0;font:inherit;font-size:13px;font-weight:700;padding:8px 12px;border-radius:99px;background:var(--pink-soft);color:var(--pink)}
+#results{margin-top:6px}
+.summary{font-size:15px;margin:6px 4px 12px;color:var(--ink)}
+.compare{display:block;text-decoration:none;color:#fff;padding:16px;border-radius:22px;margin-bottom:12px;
+  background:linear-gradient(120deg,var(--blue),var(--blue2));box-shadow:0 8px 20px rgba(74,168,255,.4)}
+.compare b{font-family:var(--script);font-size:26px;display:block}
+.shop{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink);background:#fff;border-radius:20px;padding:14px;margin-bottom:10px;
+  box-shadow:0 6px 16px rgba(255,95,162,.15);border-left:6px solid var(--c)}
+.shop .em{font-size:30px}
+.shop .t{flex:1}.shop .t b{font-size:17px}.shop .t small{display:block;color:var(--muted)}
+.shop .go{background:var(--pink);color:#fff;font-weight:800;border-radius:12px;padding:8px 12px;font-size:14px}
+.note{font-size:12.5px;color:var(--muted);margin:12px 4px 0}
+
+/* ---------- Berichten ---------- */
+.msgbox{min-height:190px;display:flex;align-items:center;justify-content:center;text-align:center;font-family:var(--script);font-size:34px;line-height:1.25;color:var(--pink);padding:10px}
+.msgbox.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.4) rotate(-6deg);opacity:0}}
+.heart{position:fixed;z-index:60;pointer-events:none;font-size:28px;animation:up 1.4s ease-out forwards}
+@keyframes up{to{transform:translate(var(--dx),-260px) scale(1.5);opacity:0}}
+
+/* ---------- ASMR ---------- */
+.stage{display:flex;flex-direction:column;align-items:center;padding:10px 0}
+.shapes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
+.shp{border:2px solid var(--pink-soft);background:#fff;border-radius:16px;padding:6px 8px;font:inherit;font-size:12px;font-weight:800;color:var(--muted);display:flex;flex-direction:column;align-items:center;min-width:70px}
+.shp span{font-size:24px}
+.shp.on{border-color:var(--pink);background:var(--pink-soft);color:var(--pink)}
+.sqwrap{width:270px;height:250px;margin:14px 0 4px;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.sqbody{width:240px;height:240px;transform-origin:50% 90%;transition:transform .12s ease-out;filter:drop-shadow(0 16px 12px rgba(255,95,162,.35))}
+.sqbody svg{width:100%;height:100%;overflow:visible;display:block}
+.sqbody.down{transform:scale(1.25,.72)}
+.sqbody.jelly{animation:jelly .7s}
+@keyframes jelly{0%{transform:scale(1.25,.72)}30%{transform:scale(.82,1.2)}50%{transform:scale(1.1,.9)}70%{transform:scale(.96,1.05)}100%{transform:scale(1)}}
+.swatches{display:flex;gap:12px;margin-top:8px}
+.sw{width:36px;height:36px;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+#count{font-weight:800;color:var(--muted);margin-top:14px}
+
+/* ---------- Liefdes-counter ---------- */
+.lovecard{text-align:center}
+.bigheart{font-size:64px;animation:beat 1.2s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(1)}45%{transform:scale(1.1)}}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 10px}
+.t{background:linear-gradient(160deg,var(--pink-soft),#fff);border-radius:18px;padding:12px 4px;box-shadow:0 4px 12px rgba(255,95,162,.15)}
+.t b{display:block;font-family:var(--script);font-size:40px;color:var(--pink);line-height:1.1}
+.t span{font-size:12px;font-weight:800;color:var(--muted)}
+.t.sec b{color:var(--blue);animation:beat 1s}
+.since{color:var(--muted);margin:6px 0}
+.total{font-weight:800;color:var(--ink)}
+
+/* ---------- Minigame ---------- */
+#game.active{display:block;position:absolute;inset:0;padding:0}
+.gwrap{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff}
+.pbtn{position:relative;flex:0 0 24%;border:0;color:#fff;font-family:var(--script);font-size:46px;font-weight:700;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.pbtn.blue{background:linear-gradient(180deg,#2f8cf0,var(--blue2))}
+.pbtn.pink{background:linear-gradient(0deg,var(--pink),var(--pink2))}
+.pbtn:active{filter:brightness(1.12)}
+.pbtn .rot{display:inline-block;transform:rotate(180deg)}
+.track{position:absolute;left:0;right:0;height:10px;background:rgba(255,255,255,.35)}
+.track i{display:block;height:100%;width:0;background:#fff;box-shadow:0 0 10px #fff}
+.pbtn.blue .track{bottom:0}.pbtn.pink .track{top:0}
+.arena{position:relative;flex:1;overflow:hidden;background:repeating-linear-gradient(0deg,#fff0f6 0 18px,#ffe3ef 18px 36px)}
+.cnt{position:absolute;font-family:var(--script);font-size:34px;font-weight:700;opacity:.8}
+.cT{top:8px;left:14px;transform:rotate(180deg);color:#2f8cf0}
+.cB{bottom:8px;right:14px;color:var(--pink)}
+.fighter{position:absolute;left:50%;width:74px;height:92px;margin-left:-37px;transition:top .15s}
+.fighter svg{width:100%;height:100%;display:block}
+.fighter.top svg{transform:rotate(180deg)}
+.fighter .fi{width:100%;height:100%}
+.fighter.top .fi{--p:16px}.fighter.bot .fi{--p:-16px}
+.fighter.punch .fi{animation:punch .16s}
+@keyframes punch{50%{transform:translateY(var(--p)) scale(1.1)}}
+.clash{position:absolute;left:50%;font-size:46px;transform:translate(-50%,-50%) scale(0);pointer-events:none;transition:top .15s}
+.clash.boom{animation:boom .3s}
+@keyframes boom{0%{transform:translate(-50%,-50%) scale(.2)}50%{transform:translate(-50%,-50%) scale(1.3)}100%{transform:translate(-50%,-50%) scale(0)}}
+.gstart{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(255,240,246,.92);text-align:center;z-index:5}
+.gstart.gone{display:none}
+.gstart .m{font-family:var(--script);font-size:34px;color:var(--pink);line-height:1.1}
+.gstart .m.flip{transform:rotate(180deg);color:#2f8cf0}
+.gstart .btn{width:auto;padding:14px 34px;margin:6px 0}
+.kiss{position:fixed;inset:0;z-index:90;display:none;background:radial-gradient(circle,rgba(255,140,192,.93),rgba(255,60,140,.95))}
+.kiss.open{display:block}
+#stamps{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.stamp{position:absolute;width:90px;opacity:0;animation:stamp .5s forwards}
+@keyframes stamp{0%{transform:scale(3) rotate(var(--r));opacity:0}60%{transform:scale(.85) rotate(var(--r));opacity:1}100%{transform:scale(1) rotate(var(--r));opacity:.95}}
+.bigkiss{position:absolute;left:50%;width:220px;margin-left:-110px;animation:smack 1s both}
+@keyframes smack{0%{transform:scale(0) rotate(-25deg)}40%{transform:scale(1.6) rotate(8deg)}55%{transform:scale(.9)}70%{transform:scale(1.35) rotate(-4deg)}100%{transform:scale(1.15)}}
+.bigkiss svg,.stamp svg{width:100%;display:block;filter:drop-shadow(0 6px 8px rgba(120,0,50,.4))}
+.wintext{position:absolute;left:0;right:0;text-align:center;font-family:var(--script);font-size:44px;color:#fff;text-shadow:0 3px 10px rgba(120,0,50,.5);padding:0 14px}
+.kbtns{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;gap:12px;z-index:3}
+.kbtns button{border:0;font:inherit;font-weight:800;font-size:17px;padding:12px 20px;border-radius:99px;background:#fff;color:var(--pink);box-shadow:0 6px 14px rgba(0,0,0,.2)}
+.heart{position:fixed;z-index:95;pointer-events:none;font-size:28px;animation:up 1.4s ease-out forwards}
+.chip.on{background:var(--pink);color:#fff}
+.fbtn{margin-top:12px;background:var(--blue);color:#fff;padding:10px 16px;font-size:14px}
+.fpanel{margin-top:6px;padding:4px 2px 2px;border-top:2px dashed var(--pink-soft)}
+.fpanel[hidden]{display:none}
+.fpanel .chips{margin-top:0}
+.fpanel label{margin:12px 0 6px}
+.summary small{color:var(--muted)}
+.snds .shp{min-width:58px;padding:4px 6px}.snds .shp span{font-size:20px}
+.mini{margin:12px 0 4px;font-weight:800;font-size:13px;color:var(--muted)}
+/* ---------- Toast & modal ---------- */
+#toastBox{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,40px);opacity:0;z-index:120;max-width:88%;
+  background:#fff;color:var(--ink);padding:12px 18px;border-radius:99px;font-weight:800;font-size:14px;box-shadow:0 8px 24px rgba(92,31,64,.3);transition:.3s;pointer-events:none;text-align:center}
+#toastBox.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.cm{position:fixed;inset:0;z-index:70;background:rgba(92,31,64,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+.cm[hidden]{display:none}
+.cmbox{position:relative;width:100%;max-width:420px;max-height:90%;overflow-y:auto;background:#fff;border-radius:28px;padding:20px 18px 22px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.cmbox h3{font-size:30px;color:var(--pink);padding-right:40px}
+.cmx{position:absolute;top:12px;right:12px;width:38px;height:38px;border:0;border-radius:50%;background:var(--pink-soft);color:var(--pink);font-size:18px;font-weight:800}
+.dots{display:flex;gap:6px;margin:10px 0}.dots i{flex:1;height:8px;border-radius:9px;background:var(--pink-soft)}.dots i.on{background:var(--pink)}
+.instr{color:var(--muted);margin:6px 0 12px;font-weight:600}
+.bigbtn{display:block;width:100%;border:0;border-radius:22px;padding:18px;font:inherit;font-size:20px;font-weight:800;color:#fff;background:linear-gradient(90deg,var(--pink),var(--pink2));margin-top:10px;box-shadow:0 8px 18px rgba(255,95,162,.4)}
+.bigbtn:active{transform:scale(.97)}
+.bigbtn.blue{background:linear-gradient(90deg,var(--blue),var(--blue2))}
+.poops{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:16px;background:#e9c89a;border-radius:20px;border:4px dashed #b98c5a}
+.poop{border:0;background:transparent;font-size:40px;transition:.25s}.poop.gone{transform:scale(0) rotate(90deg);opacity:0}
+.scrub{height:150px;border-radius:20px;background:repeating-linear-gradient(45deg,#e9c89a 0 14px,#f2d7b0 14px 28px);border:4px dashed #b98c5a;touch-action:none;position:relative;display:flex;align-items:center;justify-content:center;font-size:44px;user-select:none}
+.pbar{height:14px;border-radius:9px;background:var(--pink-soft);overflow:hidden;margin-top:10px}.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--blue2));transition:width .1s}
+.foodrow{display:flex;gap:10px;margin-top:14px}.food{flex:1;border:2px solid var(--pink-soft);border-radius:20px;background:var(--pink-bg);padding:14px 4px;font:inherit;font-weight:800;color:var(--ink);font-size:13px}
+.food span{display:block;font-size:38px}
+
+/* ---------- Katje ---------- */
+.cathead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.catname{flex:1;min-width:0;font-family:var(--script);font-size:34px;font-weight:700;color:var(--pink);border:0;background:transparent;padding:0;outline:none}
+.mood{font-weight:800;font-size:13px;background:var(--pink-soft);color:var(--pink);padding:6px 12px;border-radius:99px;white-space:nowrap}
+.stage2{position:relative;height:340px;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#ffe3f0 0 70%,#f6cda4 70%);touch-action:manipulation}
+.stage2.washing{touch-action:none}
+.stage2 .deco{position:absolute;font-size:34px}
+#catwrap{position:absolute;left:50%;bottom:8px;width:230px;margin-left:-115px;--fur:#ffb36b;--belly:#ffe9cf;--stripe:#e58a3c}
+#catwrap svg{width:100%;display:block;overflow:visible}
+#tail{transform-origin:165px 215px;animation:wag 2.6s ease-in-out infinite}
+@keyframes wag{50%{transform:rotate(14deg)}}
+#cbody{transform-origin:120px 246px;animation:breathe 3s ease-in-out infinite}
+@keyframes breathe{50%{transform:scaleY(1.03)}}
+#chead{transform-origin:120px 150px}
+#catwrap.bob #chead{animation:bob .34s 4}
+@keyframes bob{50%{transform:rotate(-4deg) translateY(-3px)}}
+.eyes{transform-origin:120px 106px;animation:blink 4.6s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.m-boos #tail,.m-vies #tail{animation-duration:.5s}
+.m-hongerig #tail,.m-verdrietig #tail{animation-duration:5s}
+.m-speels #tail,.m-blij #tail,.m-verliefd #tail{animation-duration:1.1s}
+.m-speels #cbody{animation:hop .6s ease-in-out infinite}
+@keyframes hop{50%{transform:translateY(-10px)}}
+.tear{animation:drip 1.4s infinite}
+@keyframes drip{0%{transform:translateY(0);opacity:1}100%{transform:translateY(28px);opacity:0}}
+.fh{animation:fl 2s infinite}
+@keyframes fl{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-34px);opacity:0}}
+.zzz{animation:fl 2.6s infinite}
+.bubble{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:80%;background:#fff;border-radius:18px;padding:8px 14px;font-weight:800;font-size:14px;text-align:center;box-shadow:0 6px 16px rgba(255,95,162,.25);opacity:0;transition:opacity .3s;z-index:4}
+.bubble.show{opacity:1}
+.bowl,.lbox{position:absolute;bottom:12px;border:0;background:rgba(255,255,255,.75);border-radius:20px;padding:6px 8px;font:inherit;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.12);z-index:3}
+.bowl{left:10px;font-size:34px}.lbox{right:10px;font-size:20px;min-width:84px}
+.bowl small,.lbox small{display:block;font-size:11px;font-weight:800;color:var(--muted)}
+.lbx{border:3px dashed #b98c5a;background:#e9c89a;border-radius:10px;min-height:30px;line-height:1.1;padding:2px}
+.lbox.stink{animation:shake .5s infinite}
+@keyframes shake{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+.washbar{position:absolute;top:8px;left:10px;right:10px;z-index:5;background:#fff;border-radius:16px;padding:8px 12px;font-weight:800;font-size:13px;display:flex;flex-direction:column;gap:6px}
+.washbar[hidden]{display:none}
+.washbar button{align-self:flex-end;border:0;background:var(--pink-soft);color:var(--pink);border-radius:99px;padding:4px 12px;font:inherit;font-weight:800;font-size:12px}
+.mt{display:flex;align-items:center;gap:8px;margin-top:10px}.mt>span{font-size:22px;width:28px;text-align:center}
+.mb{flex:1;height:14px;border-radius:9px;background:var(--pink-soft);overflow:hidden}.mb i{display:block;height:100%;border-radius:9px;transition:width .5s,background .5s}
+.mt small{width:112px;font-weight:800;font-size:12px;color:var(--muted);text-align:right}
+.cbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.cbtns button{border:0;border-radius:18px;padding:14px 6px;font:inherit;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(90deg,var(--pink),var(--pink2));box-shadow:0 6px 14px rgba(255,95,162,.35)}
+.cbtns button:nth-child(2){background:linear-gradient(90deg,var(--blue),var(--blue2))}
+.cbtns button:active{transform:scale(.96)}
+.bub{position:fixed;z-index:60;pointer-events:none;font-size:26px;animation:up 1.2s ease-out forwards}
+
+/* ---------- Korting ---------- */
+.warn{background:#fff7e0;border-radius:16px;padding:12px 14px;font-size:13px;color:#7a5a10;margin-top:10px}
+.cf{display:grid;gap:8px}
+.cf select{font:inherit;font-weight:600;color:var(--ink);padding:14px 16px;border-radius:16px;border:2px solid var(--pink-soft);background:var(--pink-bg)}
+.cp{display:flex;align-items:center;gap:10px;background:var(--pink-bg);border-radius:18px;padding:12px;margin-top:10px;border-left:6px solid var(--pink)}
+.cp.exp{opacity:.5;border-left-color:#aaa}
+.cp .t{flex:1;min-width:0}.cp .t b{font-size:20px;letter-spacing:1px;word-break:break-all}.cp .t small{display:block;color:var(--muted)}
+.cp button{border:0;border-radius:12px;padding:8px 10px;font:inherit;font-weight:800;background:var(--pink);color:#fff;font-size:13px}
+.cp button.g{background:var(--pink-soft);color:var(--pink)}
+.ks{background:#fff;border-radius:24px;padding:16px;box-shadow:0 8px 24px rgba(255,95,162,.18);margin-bottom:14px;border-left:6px solid var(--c)}
+.ks h3{font-size:28px;color:var(--ink)}
+.ks ul{margin:6px 0 10px;padding-left:20px;font-size:13.5px;color:var(--muted)}
+.kbtn{display:flex;flex-wrap:wrap;gap:8px}.kbtn a{text-decoration:none;font-weight:800;font-size:13px;border-radius:12px;padding:9px 12px;background:var(--pink-soft);color:var(--pink)}
+.kbtn a:first-child{background:var(--pink);color:#fff}
+/* ---------- Live shoppen & mandje ---------- */
+.cartb{position:relative;flex:none}
+.cartb i{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--blue);color:#fff;font-size:12px;line-height:20px;font-weight:800;font-style:normal;text-align:center}
+.cartb i[hidden]{display:none}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lp{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 6px 16px rgba(255,95,162,.15);display:flex;flex-direction:column}
+.lp .ph{position:relative;aspect-ratio:3/4;background:var(--pink-bg)}
+.lp .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.lp .tag{position:absolute;left:8px;top:8px;background:rgba(255,255,255,.92);border-radius:99px;padding:3px 9px;font-size:11px;font-weight:800;color:var(--ink)}
+.lp .pc{position:absolute;right:8px;bottom:8px;background:rgba(92,31,64,.7);color:#fff;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:800}
+.lp .bd{padding:10px 10px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
+.lp .ti{font-weight:800;font-size:13.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lp .pr{font-weight:800;color:var(--pink);font-size:17px}
+.lp .pr s,.pvp s{color:var(--muted);font-size:13px;font-weight:600;margin-left:6px}
+.lp .sz{font-size:12px;color:var(--muted);flex:1}
+.lp .add{margin-top:6px;border:0;border-radius:14px;padding:10px 6px;font:inherit;font-weight:800;font-size:13.5px;color:#fff;background:linear-gradient(90deg,var(--pink),var(--pink2))}
+.lp .add:active{transform:scale(.96)}
+.lload{text-align:center;font-family:var(--script);font-size:28px;color:var(--pink);padding:26px 10px}
+.lload span{display:inline-block;animation:bounce 1.2s ease-in-out infinite}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:20px;background:var(--pink-bg);scrollbar-width:none;margin-top:10px}
+.gal::-webkit-scrollbar{display:none}
+.gal img{flex:0 0 100%;width:100%;aspect-ratio:3/4;object-fit:contain;scroll-snap-align:center}
+.galn{text-align:center;font-weight:800;font-size:12px;color:var(--muted);margin:6px 0}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px}
+.thumbs img{width:54px;height:68px;object-fit:cover;border-radius:12px;border:3px solid var(--pink-soft);flex:none;background:var(--pink-bg)}
+.thumbs img.on{border-color:var(--pink)}
+.pvt{font-weight:800;font-size:18px;line-height:1.25;margin-top:8px}
+.pvp{font-family:var(--script);font-size:36px;font-weight:700;color:var(--pink);line-height:1.1;margin-top:4px}
+.pvm{font-size:13px;color:var(--muted);margin-top:4px}
+.pvd{font-size:13.5px;margin-top:10px;white-space:pre-line;max-height:120px;overflow-y:auto}
+.pvl{display:block;text-align:center;text-decoration:none}
+.pvu{font-size:11.5px;color:var(--muted);word-break:break-all;margin-top:8px;text-align:center}
+.ci{display:flex;gap:12px;align-items:center;background:#fff;border-radius:20px;padding:10px;margin-bottom:10px;box-shadow:0 6px 16px rgba(255,95,162,.15)}
+.ci img{width:72px;height:92px;object-fit:cover;border-radius:14px;background:var(--pink-bg);flex:none}
+.ci .ct{flex:1;min-width:0}
+.ci .ct b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;line-height:1.25}
+.ci .ct small{display:block;color:var(--muted);margin-top:2px}
+.ci .ct .pr{font-weight:800;color:var(--pink);font-size:16px;margin-top:2px}
+.ci .ca{display:flex;gap:8px;margin-top:6px}
+.ci .ca a,.ci .ca button{border:0;text-decoration:none;font:inherit;font-weight:800;font-size:12.5px;border-radius:12px;padding:7px 11px;background:var(--pink);color:#fff}
+.ci .ca button{background:var(--pink-soft);color:var(--pink)}
+.ctot{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:16px}
+.ctot b{font-family:var(--script);font-size:34px;color:var(--pink)}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <span class="floaty" style="left:8%;bottom:-40px;animation-delay:0s">💗</span>
+  <span class="floaty" style="left:30%;bottom:-40px;animation-delay:2s">✨</span>
+  <span class="floaty" style="left:60%;bottom:-40px;animation-delay:1s">💖</span>
+  <span class="floaty" style="left:84%;bottom:-40px;animation-delay:3.5s">🎀</span>
+  <div class="bag">🛍️</div>
+  <h1>Julia's Shop</h1>
+  <p>even de mooiste spulletjes zoeken…</p>
+  <div class="bar"><i id="fill"></i></div>
+  <div id="pct">0%</div>
+</div>
+
+<header>
+  <button class="burger" onclick="drawer(true)" aria-label="Menu">☰</button>
+  <h1 id="title">Shoppen</h1>
+  <button class="burger cartb" onclick="go('cart')" aria-label="Winkelmandje">🛒<i id="cartN" hidden>0</i></button>
+</header>
+
+<div id="scrim" onclick="drawer(false)"></div>
+<nav id="drawer">
+  <div class="brand">Julia's Shop 💗</div>
+  <button class="nav active" data-p="shop" onclick="go('shop')">🛍️ Shoppen</button>
+  <button class="nav" data-p="live" onclick="go('live')">📺 Live shoppen</button>
+  <button class="nav" data-p="cart" onclick="go('cart')">🛒 Winkelmandje</button>
+  <button class="nav" data-p="korting" onclick="go('korting')">🏷️ Korting</button>
+  <button class="nav" data-p="cat" onclick="go('cat')">🐱 Katje</button>
+  <div class="group">Liefde</div>
+  <button class="nav" data-p="asmr" onclick="go('asmr')">🫧 ASMR</button>
+  <button class="nav" data-p="msg" onclick="go('msg')">💌 Lieve berichten</button>
+  <button class="nav" data-p="love" onclick="go('love')">💞 Liefdes-counter</button>
+  <div class="group">Minigames</div>
+  <button class="nav" data-p="game" onclick="go('game')">🥊 Klik-gevecht</button>
+</nav>
+
+<main>
+  <!-- SHOPPEN -->
+  <section class="page active" id="shop">
+    <div class="card">
+      <h2>Wat zoek je, Julia?</h2>
+      <p class="sub">Typ het zoals je het zou zeggen 💕</p>
+      <label for="q">Product</label>
+      <input id="q" placeholder="bijv. donkerblauwe spijkerbroek dames" autocomplete="off">
+      <div class="row">
+        <div><label for="size">Maat</label><input id="size" placeholder="bijv. 36" autocomplete="off"></div>
+        <div><label for="max">Max. prijs (€)</label><input id="max" type="number" inputmode="decimal" placeholder="bijv. 40"></div>
+      </div>
+            <button class="chip fbtn" id="fbtn" onclick="toggleF()">🎛️ Filters ▾</button>
+      <div class="fpanel" id="fpanel" hidden>
+        <label for="minp">Min. prijs (€)</label>
+        <input id="minp" type="number" inputmode="decimal" placeholder="bijv. 15" oninput="badge()">
+        <label>Maat snel kiezen</label><div class="chips" id="fSize"></div>
+        <label>Voor wie</label><div class="chips" id="fDoel"></div>
+        <label>Kleur</label><div class="chips" id="fKleur"></div>
+        <label>Stijl / extra</label><div class="chips" id="fExtra"></div>
+        <label>Nieuw of tweedehands</label><div class="chips" id="fStaat"></div>
+        <label>Sorteren op prijs</label><div class="chips" id="fSort"></div>
+        <label>Winkels</label><div class="chips" id="fShops"></div>
+        <div class="chips"><button class="chip" onclick="resetF()">🧹 Wis alle filters</button></div>
+      </div>
+      <button class="btn" onclick="search()">Zoek in alle winkels ✨</button>
+      <div class="chips">
+        <button class="chip" onclick="quick('donkerblauwe spijkerbroek dames','36',40)">👖 spijkerbroek</button>
+        <button class="chip" onclick="quick('zomerjurk bloemen','S',35)">👗 zomerjurk</button>
+        <button class="chip" onclick="quick('witte sneakers dames','39',60)">👟 sneakers</button>
+        <button class="chip" onclick="quick('gebreide trui roze','M',30)">🧶 trui</button>
+      </div>
+    </div>
+    <div id="results"></div>
+  </section>
+
+  <!-- LIVE SHOPPEN -->
+  <section class="page" id="live">
+    <div class="card">
+      <h2>Live shoppen</h2>
+      <p class="sub">Echte producten met foto's, maat en prijs – en hup, in je mandje 🛒</p>
+      <label for="lq">Wat zoek je?</label>
+      <input id="lq" placeholder="bijv. roze trui" autocomplete="off" enterkeyhint="search" onkeydown="if(event.key==='Enter'){this.blur();lSearch();}">
+      <div class="row">
+        <div><label for="lsize">Maat</label><input id="lsize" placeholder="bijv. M of 38" autocomplete="off"></div>
+        <div><label for="lmax">Max. prijs (€)</label><input id="lmax" type="number" inputmode="decimal" placeholder="bijv. 40"></div>
+      </div>
+      <label>Winkels</label><div class="chips" id="lShops" style="margin-top:0"></div>
+      <label>Sorteren</label><div class="chips" id="lSort" style="margin-top:0"></div>
+      <button class="btn" onclick="lSearch()">Zoek live ✨</button>
+      <div class="chips">
+        <button class="chip" onclick="lQuick('jeans','','')">👖 jeans</button>
+        <button class="chip" onclick="lQuick('zomerjurk','','')">👗 zomerjurk</button>
+        <button class="chip" onclick="lQuick('witte sneakers','39','')">👟 sneakers</button>
+        <button class="chip" onclick="lQuick('roze trui','M','')">🧶 trui</button>
+      </div>
+    </div>
+    <div id="lres"></div>
+  </section>
+
+  <!-- WINKELMANDJE -->
+  <section class="page" id="cart">
+    <div id="cartBody"></div>
+  </section>
+
+  <!-- ASMR -->
+  <section class="page" id="asmr">
+    <div class="card stage">
+      <h2>Squishy ASMR</h2>
+      <p class="sub">Kies een squishy en knijp hem plat… 🫧 (zet je geluid aan!)</p>
+      <div class="shapes" id="shapes"></div>
+      <div class="mini">🔊 Kies een geluid (of laat het bij de squishy):</div>
+      <div class="shapes snds" id="snds"></div>
+      <div class="sqwrap" id="sq"><div class="sqbody" id="sqbody"></div></div>
+      <div class="swatches" id="swatches"></div>
+      <div id="count">0 kneepjes</div>
+    </div>
+  </section>
+
+  <!-- LIEVE BERICHTEN -->
+
+  <section class="page" id="msg">
+    <div class="card">
+      <h2>Lieve berichten</h2>
+      <p class="sub">Tik op de knop, er staat steeds iets anders 💌</p>
+      <div class="msgbox" id="msgbox">💗</div>
+      <button class="btn" onclick="nextMsg(event)">Nog een berichtje 💖</button>
+    </div>
+  </section>
+  <!-- KORTING -->
+  <section class="page" id="korting">
+    <div class="card">
+      <h2>Korting 🏷️</h2>
+      <p class="sub">Zoek kortingscodes per winkel en bewaar je eigen codes.</p>
+      <div class="warn">⚠️ Codes van random sites en forums zijn vaak nep of verlopen. Daarom staan hier geen "geheime" codes, maar slimme zoeklinks per winkel (altijd van deze maand) en een plek om <b>jouw</b> codes te bewaren. Probeer een code altijd bij het afrekenen uit.</div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:30px">Mijn codes 💾</h2>
+      <div class="cf">
+        <select id="cShop"></select>
+        <input id="cCode" placeholder="Code, bijv. WELKOM10" autocapitalize="characters" autocomplete="off">
+        <input id="cNote" placeholder="Omschrijving (optioneel), bijv. 10% op jeans" autocomplete="off">
+        <label for="cExp" style="margin:4px 0 0">Geldig tot (optioneel)</label>
+        <input id="cExp" type="date">
+        <button class="btn" style="margin-top:6px" onclick="addCode()">Code bewaren 💗</button>
+      </div>
+      <div id="cList"></div>
+    </div>
+    <div id="cShops"></div>
+  </section>
+
+  <!-- KATJE -->
+  <section class="page" id="cat">
+    <div class="card">
+      <div class="cathead"><input id="catName" class="catname" maxlength="14" value="Katje" oninput="renameCat()" aria-label="Naam van je katje"><span class="mood" id="catMood"></span></div>
+      <div class="stage2" id="cstage">
+        <span class="deco" style="right:12px;top:10px">🪴</span><span class="deco" style="left:12px;top:10px">🪟</span>
+        <div class="bubble" id="cbubble"></div>
+        <div class="washbar" id="washbar" hidden><span id="washtxt">Wrijf over het katje 🧼</span><div class="pbar" style="margin:0"><i id="washfill"></i></div><button onclick="cancelWash()">Stoppen</button></div>
+        <div id="catwrap"></div>
+        <button class="bowl" onclick="openFood()">🥣<small id="bowltxt">leeg</small></button>
+        <button class="lbox" id="lbox" onclick="openLitter()"><div class="lbx" id="lbx"></div><small>kattenbak</small></button>
+      </div>
+      <div id="cmeters"></div>
+      <div class="cbtns">
+        <button onclick="openFood()">🍣 Voeren</button><button onclick="startWash()">🧼 Wassen</button>
+        <button onclick="openLitter()">🧹 Kattenbak</button><button onclick="petCat()">🤚 Aaien</button>
+      </div>
+      <label>Kleur van je katje</label><div class="chips" id="cFur"></div>
+      <div class="chips"><button class="chip" id="cSnd" onclick="togCatSound()">🔊 Katjesgeluid aan</button></div>
+      <div class="note">Je katje blijft ook in de tijd doorlopen als de app dicht is: alles hierboven telt gewoon door. Geluid en meldingen hoor je alleen terwijl de app open staat.</div>
+    </div>
+  </section>
+
+  <!-- LIEFDES-COUNTER -->
+  <section class="page" id="love">
+    <div class="card lovecard">
+      <div class="bigheart">💗</div>
+      <h2>Wij zijn samen al…</h2>
+      <div class="tiles" id="tiles"></div>
+      <p class="since">sinds 23 januari 2026 om 12:51 💞</p>
+      <p class="total" id="total"></p>
+    </div>
+  </section>
+
+  <!-- MINIGAME -->
+  <section class="page" id="game">
+    <div class="gwrap">
+      <button class="pbtn blue" id="bT"><span class="rot">TIK! 👊</span><div class="track"><i id="pT"></i></div></button>
+      <div class="arena">
+        <div class="cnt cT" id="cT">0</div>
+        <div class="fighter top" id="fT"><div class="fi" id="fiT"></div></div>
+        <div class="fighter bot" id="fB"><div class="fi" id="fiB"></div></div>
+        <div class="clash" id="clash">💥</div>
+        <div class="cnt cB" id="cB">0</div>
+        <div class="gstart" id="gstart">
+          <div class="m flip" id="m2">Wie klikt het eerst 100 keer? 🥊</div>
+          <button class="btn" id="gbtn" onclick="startGame()">Start 🥊</button>
+          <div class="m" id="m1">Wie klikt het eerst 100 keer? 🥊</div>
+        </div>
+      </div>
+      <button class="pbtn pink" id="bB">TIK! 👊<div class="track"><i id="pB"></i></div></button>
+    </div>
+  </section>
+
+  <div class="kiss" id="kiss">
+    <div id="stamps"></div>
+    <div class="bigkiss" id="bigkiss"></div>
+    <div class="wintext" id="wintext"></div>
+    <div class="kbtns"><button onclick="again()">Opnieuw 🔁</button><button onclick="closeKiss();go('shop')">Stoppen</button></div>
+  </div>
+</main>
+
+
+<div id="toastBox"></div>
+<div class="cm" id="cm" hidden onclick="if(event.target===this)closeModal()">
+  <div class="cmbox"><button class="cmx" onclick="closeModal()">✕</button><h3 id="cmT"></h3><div id="cmB"></div></div>
+</div>
+<script>
+/* ---------- Loading screen ---------- */
+
+(function(){
+  let p=0; const fill=document.getElementById('fill'), pct=document.getElementById('pct');
+  const t=setInterval(()=>{
+    p+=Math.random()*7+2; if(p>=100){p=100;clearInterval(t);setTimeout(()=>document.getElementById('splash').classList.add('hide'),350);}
+    fill.style.width=p+'%'; pct.textContent=Math.floor(p)+'%';
+  },110);
+})();
+
+/* ---------- Navigatie ---------- */
+const titles={shop:'Shoppen',asmr:'ASMR',msg:'Lieve berichten',love:'Liefdes-counter',game:'Klik-gevecht',korting:'Korting',cat:'Katje',live:'Live shoppen',cart:'Winkelmandje'};
+let current='shop';
+function drawer(open){document.getElementById('drawer').classList.toggle('open',open);document.getElementById('scrim').classList.toggle('open',open);}
+function go(p){
+  if(current==='cat'&&p!=='cat')cancelWash();
+  if(current==='game'&&p!=='game')resetGame();
+  if(p==='game'&&current!=='game')setTimeout(resetGame,0);
+  current=p;
+  if(p==='cat')renderCatAll();
+  if(p==='korting')renderCodes();
+  if(p==='cart')renderCart();
+  document.querySelectorAll('.page').forEach(e=>e.classList.toggle('active',e.id===p));
+  document.querySelectorAll('.nav').forEach(e=>e.classList.toggle('active',e.dataset.p===p));
+  document.getElementById('title').textContent=titles[p];
+  drawer(false);
+}
+window.handleBack=function(){
+  if(document.getElementById('drawer').classList.contains('open')){drawer(false);return true;}
+  if(!$('cm').hidden){closeModal();return true;}
+  if($('kiss').classList.contains('open')){closeKiss();return true;}
+  if(current!=='shop'){go('shop');return true;}
+  return false;
+};
+
+/* ---------- Shoppen ---------- */
+const $=id=>document.getElementById(id);
+const E=encodeURIComponent;
+const SHOPS=[
+ {n:'Shein',e:'🎀',c:'#111',u:(q,o)=>`https://nl.shein.com/pdsearch/${E(q)}/`,caps:[]},
+ {n:'Zalando',e:'🧡',c:'#ff6900',u:(q,o)=>`https://www.zalando.nl/katalogus/?q=${E(q)}`,caps:[]},
+ {n:'H&M',e:'❤️',c:'#e50010',u:(q,o)=>`https://www2.hm.com/nl_nl/search-results.html?q=${E(q)}`,caps:[]},
+ {n:'Zara',e:'🖤',c:'#222',u:(q,o)=>`https://www.zara.com/nl/nl/search?searchTerm=${E(q)}`,caps:[]},
+ {n:'ABOUT YOU',e:'💜',c:'#c2185b',u:(q,o)=>`https://www.aboutyou.nl/zoeken?term=${E(q)}`,caps:[]},
+ {n:'ASOS',e:'🩶',c:'#555',u:(q,o)=>`https://www.asos.com/nl/search/?q=${E(q)}`,caps:[]},
+ {n:'Mango',e:'🤍',c:'#999',u:(q,o)=>`https://shop.mango.com/nl/search?kw=${E(q)}`,caps:[]},
+ {n:'bol',e:'💙',c:'#0000a4',u:(q,o)=>`https://www.bol.com/nl/nl/s/?searchtext=${E(q)}`,caps:[]},
+ {n:'Amazon.nl',e:'📦',c:'#ff9900',caps:['max','min','sort'],u:(q,o)=>{
+   let u=`https://www.amazon.nl/s?k=${E(q)}`;
+   if(o.min||o.max)u+=`&rh=p_36%3A${o.min?Math.round(o.min*100):''}-${o.max?Math.round(o.max*100):''}`;
+   if(o.sort==='low')u+='&s=price-asc-rank'; if(o.sort==='high')u+='&s=price-desc-rank'; return u;}},
+ {n:'Vinted',e:'♻️',c:'#09b1ba',used:true,caps:['max','min','sort'],u:(q,o)=>{
+   let u=`https://www.vinted.nl/catalog?search_text=${E(q)}`;
+   if(o.max)u+=`&price_to=${o.max}`; if(o.min)u+=`&price_from=${o.min}`;
+   if(o.sort==='low')u+='&order=price_low_to_high'; if(o.sort==='high')u+='&order=price_high_to_low'; return u;}},
+ {n:'Marktplaats',e:'🏷️',c:'#2d64f5',used:true,u:(q,o)=>`https://www.marktplaats.nl/q/${E(q)}/`,caps:[]}
+];
+const KLEUREN=[['zwart','⚫'],['wit','⚪'],['donkerblauw','🔵'],['lichtblauw','💙'],['roze','💗'],['rood','🔴'],['groen','🟢'],['geel','🟡'],['paars','🟣'],['bruin','🟤'],['oranje','🟠'],['beige','🤎'],['grijs','🔘']];
+const DOEL=['dames','heren','meisjes','jongens'];
+const EXTRA=['high waist','wide leg','skinny','straight','stretch','oversized','sale','duurzaam','basic','vintage'];
+const MATEN=['XS','S','M','L','XL','34','36','38','40','42'];
+const STAAT=[['alles','Alles'],['nieuw','Nieuw'],['tweedehands','Tweedehands ♻️']];
+const SORT=[['std','Standaard'],['low','Laagste prijs'],['high','Hoogste prijs']];
+const F={kleur:'',doel:'',extra:new Set(),staat:'alles',sort:'std',shops:new Set(SHOPS.map(s=>s.n))};
+let fOpen=false;
+const chip=(l,on,h)=>`<button class="chip${on?' on':''}" onclick="${h}">${l}</button>`;
+function renderFilters(){
+  $('fSize').innerHTML=MATEN.map(m=>chip(m,size.value.trim()===m,`setSize('${m}')`)).join('');
+  $('fDoel').innerHTML=DOEL.map(d=>chip(d,F.doel===d,`setF('doel','${d}')`)).join('');
+  $('fKleur').innerHTML=KLEUREN.map(k=>chip(k[1]+' '+k[0],F.kleur===k[0],`setF('kleur','${k[0]}')`)).join('');
+  $('fExtra').innerHTML=EXTRA.map((x,i)=>chip(x,F.extra.has(x),`togExtra(${i})`)).join('');
+  $('fStaat').innerHTML=STAAT.map(s=>chip(s[1],F.staat===s[0],`setF('staat','${s[0]}')`)).join('');
+  $('fSort').innerHTML=SORT.map(s=>chip(s[1],F.sort===s[0],`setF('sort','${s[0]}')`)).join('');
+  $('fShops').innerHTML=chip('Alles',F.shops.size===SHOPS.length,'allShops()')+SHOPS.map((s,i)=>chip(s.e+' '+s.n,F.shops.has(s.n),`togShop(${i})`)).join('');
+  badge();
+}
+function activeCount(){return (F.kleur?1:0)+(F.doel?1:0)+F.extra.size+(F.staat!=='alles'?1:0)+(F.sort!=='std'?1:0)+(parseFloat($('minp').value)>0?1:0)+(F.shops.size<SHOPS.length?1:0);}
+function badge(){const n=activeCount();$('fbtn').textContent='🎛️ Filters'+(n?` (${n})`:'')+(fOpen?' ▴':' ▾');}
+function toggleF(){fOpen=!fOpen;$('fpanel').hidden=!fOpen;badge();}
+function setF(k,v){F[k]=F[k]===v&&k!=='staat'&&k!=='sort'?'':v;renderFilters();}
+function setSize(m){size.value=size.value.trim()===m?'':m;renderFilters();}
+function togExtra(i){const x=EXTRA[i];F.extra.has(x)?F.extra.delete(x):F.extra.add(x);renderFilters();}
+function togShop(i){const n=SHOPS[i].n;F.shops.has(n)?F.shops.delete(n):F.shops.add(n);renderFilters();}
+function allShops(){SHOPS.forEach(s=>F.shops.add(s.n));renderFilters();}
+function resetF(){F.kleur='';F.doel='';F.extra.clear();F.staat='alles';F.sort='std';$('minp').value='';size.value='';max.value='';allShops();}
+function quick(p,s,m){q.value=p;size.value=s;max.value=m;renderFilters();search();}
+function search(){
+  const prod=q.value.trim();
+  if(!prod){q.focus();return;}
+  const s=size.value.trim(), mx=parseFloat(max.value)||0, mn=parseFloat($('minp').value)||0;
+  let query=prod; const low=prod.toLowerCase();
+  const add=w=>{if(w&&!low.includes(w.toLowerCase()))query+=' '+w;};
+  add(F.doel); add(F.kleur); F.extra.forEach(add);
+  if(s)query+=` maat ${s}`;
+  const o={min:mn,max:mx,sort:F.sort};
+  const tbs=[];
+  if(mn||mx){tbs.push('mr:1','price:1'); if(mn)tbs.push('ppr_min:'+mn); if(mx)tbs.push('ppr_max:'+mx);}
+  if(F.sort==='low')tbs.push('p_ord:p'); if(F.sort==='high')tbs.push('p_ord:pd');
+  if(F.staat==='nieuw')tbs.push('new:1'); if(F.staat==='tweedehands')tbs.push('used:1');
+  const gs=`https://www.google.nl/search?tbm=shop&q=${E(query)}`+(tbs.length?`&tbs=${tbs.join(',')}`:'');
+  const bl=`https://www.beslist.nl/products/r/${E(query)}/`;
+  const act=[]; if(F.doel)act.push(F.doel); if(F.kleur)act.push(F.kleur); F.extra.forEach(x=>act.push(x)); if(s)act.push('maat '+s);
+  if(mn)act.push('min €'+mn); if(mx)act.push('max €'+mx); if(F.sort!=='std')act.push(F.sort==='low'?'laagste prijs eerst':'hoogste prijs eerst'); if(F.staat!=='alles')act.push(F.staat);
+  const T='target="_blank" rel="noopener"';
+  let h=`<div class="summary">💕 Zoekopdracht: <b>${esc(query)}</b>${act.length?`<br><small>Filters: ${esc(act.join(' · '))}</small>`:''}</div>`;
+  h+=`<a class="compare" ${T} href="${gs}"><b>Vergelijk alle winkels 🛒</b>Google Shopping met prijzen${(mn||mx||F.sort!=='std')?' (filters al ingesteld)':''}</a>`;
+  h+=`<a class="compare" ${T} href="${bl}" style="background:linear-gradient(120deg,#ff5fa2,#ff8cc0);box-shadow:0 8px 20px rgba(255,95,162,.4)"><b>Prijsvergelijker Beslist 💸</b>Laagste prijzen op een rij</a>`;
+  const list=SHOPS.filter(x=>F.shops.has(x.n)&&(F.staat==='alles'||(F.staat==='tweedehands'?!!x.used:!x.used)));
+  if(!list.length)h+=`<div class="note">Geen winkels over met deze filters 🙈 Pas "Winkels" of "Nieuw/tweedehands" aan.</div>`;
+  list.forEach(x=>{
+    const ap=[]; if(mx&&x.caps.includes('max'))ap.push('max prijs'); if(mn&&x.caps.includes('min'))ap.push('min prijs'); if(F.sort!=='std'&&x.caps.includes('sort'))ap.push('sortering');
+    const need=mx||mn||F.sort!=='std';
+    const sub=ap.length?'✓ '+ap.join(' · ')+' ingesteld':(need?'stel prijs/sortering op de site in':'bekijk resultaten');
+    h+=`<a class="shop" ${T} style="--c:${x.c}" href="${x.u(query,o)}"><span class="em">${x.e}</span><span class="t"><b>${x.n}${x.used?' ♻️':''}</b><small>${sub}</small></span><span class="go">Open ›</span></a>`;
+  });
+  h+=`<div class="note">Tip: de resultaten openen in de winkel zelf, daar zie je de actuele voorraad en maten ✨</div>`;
+  results.innerHTML=h;
+  results.scrollIntoView({behavior:'smooth'});
+}
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* ---------- Lieve berichten ---------- */
+const MSGS=[
+ "Je nieuwe haar staat je echt super. Ik blijf ernaar kijken.",
+ "Ik vind je nieuwe haar zo leuk! Het is helemaal jou.",
+ "Nieuw haar, dezelfde Julia. Ik vind allebei prachtig. 💗",
+ "Ik zei het al, maar ik zeg het nog een keer: je haar is echt heel leuk geworden.",
+ "Met jou heb ik gewoon altijd lol, ook als we helemaal niks bijzonders doen.",
+ "Ik kan met jou lachen om de stomste dingen. Dat vind ik het fijnste wat er is.",
+ "Elke keer dat we samen zijn, is het weer gezellig. Ik word daar elke keer blij van.",
+ "Jij maakt van een gewone dag een leuke dag.",
+ "Ik heb het gewoon altijd leuk met jou, wat we ook doen.",
+ "Ik kan niet wachten tot we samen gaan wonen. Elke avond thuiskomen bij jou, dat wil ik.",
+ "Straks samen wonen. Ik denk er zo vaak aan: samen koken, samen op de bank hangen, gewoon alles. 🏡",
+ "Ik zie ons al zitten in ons eigen huisje. Ik heb er echt zin in.",
+ "Als we samen wonen hoef ik aan het eind van de avond geen afscheid meer te nemen. Dat gaat zo fijn worden.",
+ "Ik tel de dagen niet tot we samen gaan wonen, maar ik denk er wel elke dag aan.",
+ "Ik ben zo blij dat ik jou heb gevonden.",
+ "Ik mis je soms al terwijl ik je net nog gezien heb.",
+ "Jij bent degene aan wie ik als eerste wil vertellen wat ik heb meegemaakt.",
+ "Ik hou van je. Dat wilde ik even zeggen.",
+ "Je hoeft niks te doen om me blij te maken. Dat ben je gewoon al.",
+ "Ik ben echt trots op je.",
+ "Veel plezier met shoppen. Maar eerlijk, jij staat alles toch al mooi.",
+ "Als je dit leest, zit ik waarschijnlijk net aan je te denken.",
+ "Je haar nieuw, oud of net uit bed: ik vind het altijd mooi.",
+ "Straks zie ik elke ochtend je bedhaar. Daar heb ik echt zin in. 😊",
+ "Met jou voelt alles gewoon makkelijk en fijn."
+];
+let last=-1, bag=[];
+function nextMsg(ev){
+  if(!bag.length){bag=MSGS.map((_,i)=>i).filter(i=>i!==last).sort(()=>Math.random()-.5);}
+  last=bag.pop();
+  const b=document.getElementById('msgbox'); b.textContent=MSGS[last];
+  b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  const r=ev.target.getBoundingClientRect();
+  for(let i=0;i<10;i++){
+    const h=document.createElement('span'); h.className='heart'; h.textContent=['💗','💖','💕','✨','🎀'][i%5];
+    h.style.left=(r.left+r.width/2+(Math.random()*80-40))+'px'; h.style.top=(r.top)+'px';
+    h.style.setProperty('--dx',(Math.random()*160-80)+'px'); h.style.animationDelay=(i*.05)+'s';
+    document.body.appendChild(h); setTimeout(()=>h.remove(),1800);
+  }
+  try{navigator.vibrate&&navigator.vibrate(25);}catch(e){}
+}
+
+/* ---------- ASMR squishy ---------- */
+const COLORS=[['#ff9ccb','#ff3d8f'],['#9ad5ff','#2f8cf0'],['#ffd2a1','#ff8a3d'],['#dcc4ff','#8f5cf0'],['#b5f0c8','#2fbf7a'],['#fff3a0','#ffc400']];
+const SHAPES=[
+ {n:'Blobbie',e:'🫧',c:0,fy:50,p:1,w:1,hl:[32,26],d:'<path d="M50 8 C75 6 94 28 92 52 C90 76 70 94 46 92 C22 90 6 72 8 48 C10 26 28 10 50 8Z"/>'},
+ {n:'Hartje',e:'💗',c:0,fy:42,p:1.25,w:.8,hl:[28,24],d:'<path d="M50 90 C8 60 0 36 16 20 C30 6 46 14 50 28 C54 14 70 6 84 20 C100 36 92 60 50 90Z"/>'},
+ {n:'Sterretje',e:'⭐',c:5,fy:50,p:1.6,w:.5,hl:[38,32],st:8,d:'<polygon points="50,12 60,38 88,40 66,58 74,86 50,70 26,86 34,58 12,40 40,38"/>'},
+ {n:'Wolkje',e:'☁️',c:1,fy:52,p:.7,w:1.2,hl:[30,38],d:'<path d="M24 78 C4 78 2 52 22 48 C20 26 46 16 56 34 C68 22 92 34 84 52 C100 54 98 78 76 78Z"/>'},
+ {n:'Kattetje',e:'🐱',c:2,fy:56,p:1.35,w:.9,hl:[30,34],d:'<path d="M14 40 L18 8 L42 24 Q50 22 58 24 L82 8 L86 40 Q94 70 70 88 Q50 96 30 88 Q6 70 14 40Z"/>'},
+ {n:'Bloem',e:'🌸',c:3,fy:52,p:1.1,w:1,hl:[34,34],d:'<circle cx="50" cy="22" r="19"/><circle cx="78" cy="42" r="19"/><circle cx="68" cy="76" r="19"/><circle cx="32" cy="76" r="19"/><circle cx="22" cy="42" r="19"/><circle cx="50" cy="52" r="24"/>'},
+ {n:'Pudding',e:'🍮',c:5,fy:56,p:.85,w:1.4,hl:[30,38],d:'<path d="M22 30 Q50 14 78 30 L90 84 Q50 98 10 84Z"/>'},
+ {n:'Mochi',e:'🍡',c:4,fy:58,p:.55,w:1.2,hl:[28,48],d:'<ellipse cx="50" cy="62" rx="46" ry="32"/>'}
+];
+let ac, n=0, cur=0, curCol=0;
+function ctx(){ac=ac||new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended')ac.resume(); return ac;}
+function env(a,t,dur,gain,atk){const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+(atk||.01));g.gain.exponentialRampToValueAtTime(.0001,t+dur);g.connect(a.destination);return g;}
+function tone(a,type,f0,f1,t,dur,gain,atk){const o=a.createOscillator(),g=env(a,t,dur,gain,atk);o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur*.9);o.connect(g);o.start(t);o.stop(t+dur+.03);return o;}
+function noise(a,t,dur,ft,f0,f1,q,gain,atk){const len=Math.max(1,Math.floor(a.sampleRate*dur)),buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=buf;const f=a.createBiquadFilter();f.type=ft;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur*.9);const g=env(a,t,dur,gain,atk);s.connect(f);f.connect(g);s.start(t);}
+function sSappig(a,t,down,r){
+  const o=a.createOscillator(),g=a.createGain(),lp=a.createBiquadFilter();
+  o.type='sine';lp.type='lowpass';lp.frequency.value=1800;
+  o.frequency.setValueAtTime((down?520:170)*r,t);o.frequency.exponentialRampToValueAtTime((down?130:640)*r,t+.17);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.55,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.22);
+  o.connect(lp);lp.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.25);
+  noise(a,t,.2,'bandpass',(down?1400:500)*r,(down?350:1500)*r,5,.35,.01);
+  tone(a,'sine',700*r,1300*r,t+.08,.1,.18,.02);
+}
+function sBubbel(a,t,down,r){
+  tone(a,'sine',(down?380:260)*r,(down?900:1300)*r,t,.12,.5,.01);
+  tone(a,'sine',(down?800:600)*r,(down?1500:2100)*r,t+.09,.1,.28,.01);
+  tone(a,'sine',1200*r,2200*r,t+.17,.07,.15,.01);
+}
+function sPlop(a,t,down,r){
+  tone(a,'sine',(down?800:220)*r,(down?120:760)*r,t,.1,.7,.004);
+  noise(a,t,.03,'highpass',3000,5000,1,.2,.002);
+}
+function sPiep(a,t,down,r){
+  const o=a.createOscillator(),f=a.createBiquadFilter(),g=env(a,t,.16,.35,.01);
+  o.type='sawtooth';f.type='bandpass';f.frequency.value=1600;f.Q.value=2;
+  o.frequency.setValueAtTime((down?1000:1500)*r,t);o.frequency.exponentialRampToValueAtTime((down?1800:800)*r,t+.12);
+  o.connect(f);f.connect(g);o.start(t);o.stop(t+.2);
+}
+function sSlijm(a,t,down,r){
+  for(let k=0;k<5;k++){const f0=(down?1100:350)*r*(1+(down?-1:1)*k*.14);noise(a,t+k*.045,.07,'bandpass',f0,f0*(down?.6:1.6),8,.22,.01);}
+  tone(a,'sine',(down?160:80)*r,(down?70:170)*r,t,.25,.3,.02);
+}
+function sBoing(a,t,down,r){
+  const o=a.createOscillator(),l=a.createOscillator(),lg=a.createGain(),g=env(a,t,.4,.45,.01);
+  o.type='sine';o.frequency.setValueAtTime((down?160:420)*r,t);o.frequency.exponentialRampToValueAtTime((down?420:150)*r,t+.35);
+  l.frequency.value=24;lg.gain.value=40;l.connect(lg);lg.connect(o.frequency);
+  o.connect(g);o.start(t);l.start(t);o.stop(t+.42);l.stop(t+.42);
+}
+function sKnisper(a,t,down,r){
+  for(let k=0;k<10;k++)noise(a,t+Math.random()*.2,.02+Math.random()*.02,'highpass',2500+Math.random()*3000,6000,1,.25,.002);
+}
+function sPfff(a,t,down,r){
+  noise(a,t,.32,'bandpass',down?1500:700,down?500:1600,.8,.4,.06);
+  noise(a,t,.3,'lowpass',500,300,.5,.2,.05);
+}
+const SOUNDS=[
+ {n:'Sappig',e:'💦',f:sSappig},{n:'Bubbel',e:'🫧',f:sBubbel},{n:'Plop',e:'🎈',f:sPlop},{n:'Piep',e:'🐥',f:sPiep},
+ {n:'Slijm',e:'🧪',f:sSlijm},{n:'Boing',e:'🌀',f:sBoing},{n:'Knisper',e:'✨',f:sKnisper},{n:'Pfff',e:'☁️',f:sPfff}
+];
+const DEFSND=[0,1,6,7,3,2,5,4];
+let curSnd=0, sndReady=false;
+function playSnd(down){
+  const a=ctx(), t=a.currentTime+.005, r=(.9+Math.random()*.25)*Math.pow(SHAPES[cur].p,.6);
+  SOUNDS[curSnd].f(a,t,down,r);
+}
+function markSnd(){document.querySelectorAll('#snds .shp').forEach((b,k)=>b.classList.toggle('on',k===curSnd));}
+function pickSnd(i){curSnd=i;markSnd();playSnd(true);setTimeout(()=>playSnd(false),160);}
+function draw(){
+  const s=SHAPES[cur], c=COLORS[curCol], id='g'+Math.random().toString(36).slice(2,7), fy=s.fy, hx=s.hl[0], hy=s.hl[1];
+  const fill=s.st?`fill="url(#${id})" stroke="url(#${id})" stroke-width="${s.st}" stroke-linejoin="round"`:`fill="url(#${id})"`;
+  $('sqbody').innerHTML=`<svg viewBox="0 0 100 100"><defs><radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="36" cy="28" r="85"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></radialGradient></defs>
+  <g ${fill}>${s.d}</g>
+  <ellipse cx="${hx}" cy="${hy}" rx="9" ry="5" fill="#fff" opacity=".55" transform="rotate(-35 ${hx} ${hy})"/>
+  <ellipse cx="38" cy="${fy}" rx="3.2" ry="4.2" fill="#4a1230"/><ellipse cx="62" cy="${fy}" rx="3.2" ry="4.2" fill="#4a1230"/>
+  <path d="M44 ${fy+8} Q50 ${fy+14} 56 ${fy+8}" stroke="#4a1230" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <ellipse cx="29" cy="${fy+7}" rx="5" ry="3" fill="#fff" opacity=".4"/><ellipse cx="71" cy="${fy+7}" rx="5" ry="3" fill="#fff" opacity=".4"/></svg>`;
+}
+function pick(i){
+  cur=i; curCol=SHAPES[i].c; draw();
+  document.querySelectorAll('#shapes .shp').forEach((b,k)=>b.classList.toggle('on',k===i));
+  const b=$('sqbody'); b.classList.remove('jelly'); void b.offsetWidth; b.classList.add('jelly');
+  curSnd=DEFSND[i];markSnd();if(sndReady)playSnd(false);
+}
+function setCol(i){curCol=i;draw();}
+$('shapes').innerHTML=SHAPES.map((s,i)=>`<button class="shp" onclick="pick(${i})"><span>${s.e}</span>${s.n}</button>`).join('');
+$('swatches').innerHTML=COLORS.map((c,i)=>`<button class="sw" style="background:linear-gradient(135deg,${c[0]},${c[1]})" onclick="setCol(${i})"></button>`).join('');
+const sq=$('sq'), sqb=$('sqbody');
+sq.addEventListener('pointerdown',e=>{sq.setPointerCapture(e.pointerId);sqb.classList.remove('jelly');sqb.classList.add('down');playSnd(true);try{navigator.vibrate&&navigator.vibrate(18);}catch(_){}});
+function release(){ if(!sqb.classList.contains('down'))return; sqb.classList.remove('down');void sqb.offsetWidth;sqb.classList.add('jelly');playSnd(false);n++;$('count').textContent=n+(n===1?' kneepje':' kneepjes'); }
+sq.addEventListener('pointerup',release); sq.addEventListener('pointercancel',release);
+$('snds').innerHTML=SOUNDS.map((s,i)=>`<button class="shp" onclick="pickSnd(${i})"><span>${s.e}</span>${s.n}</button>`).join('');
+pick(0);
+sndReady=true;
+
+/* ---------- Liefdes-counter ---------- */
+const START=new Date(2026,0,23,12,51,0);
+function tickLove(){
+  const now=new Date(), el=$('tiles');
+  if(now<START){el.innerHTML='<div class="t"><b>0</b><span>nog even…</span></div>';return;}
+  let months=(now.getFullYear()-START.getFullYear())*12+now.getMonth()-START.getMonth();
+  let anchor=new Date(START.getTime()); anchor.setMonth(START.getMonth()+months);
+  if(anchor>now){months--;anchor=new Date(START.getTime());anchor.setMonth(START.getMonth()+months);}
+  let rest=Math.floor((now-anchor)/1000);
+  const d=Math.floor(rest/86400); rest%=86400;
+  const h=Math.floor(rest/3600); rest%=3600;
+  const m=Math.floor(rest/60), s=rest%60;
+  const y=Math.floor(months/12), mo=months%12;
+  const parts=[]; if(y>0)parts.push([y,y===1?'jaar':'jaar']);
+  parts.push([mo,mo===1?'maand':'maanden'],[d,d===1?'dag':'dagen'],[h,'uur'],[m,'minuten'],[s,'seconden']);
+  el.innerHTML=parts.map((p,i)=>`<div class="t${i===parts.length-1?' sec':''}"><b>${p[0]}</b><span>${p[1]}</span></div>`).join('');
+  const secs=Math.floor((now-START)/1000);
+  $('total').textContent=`Dat is al ${Math.floor(secs/86400)} dagen en ${secs.toLocaleString('nl-NL')} seconden vol liefde 💗`;
+}
+tickLove(); setInterval(tickLove,1000);
+
+/* ---------- Minigame: klik-gevecht ---------- */
+const LIPS=`<svg viewBox="0 0 100 64"><path d="M4 32 C20 8 40 6 50 20 C60 6 80 8 96 32 C80 42 60 44 50 44 C40 44 20 42 4 32Z" fill="#c4103f"/><path d="M4 32 C20 42 40 44 50 44 C60 44 80 42 96 32 C86 56 66 62 50 62 C34 62 14 56 4 32Z" fill="#ff3d78"/><path d="M8 32 C24 38 40 39 50 39 C60 39 76 38 92 32" stroke="#7a0a28" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="52" rx="14" ry="4" fill="#fff" opacity=".45"/></svg>`;
+function fighter(body,hair){return `<svg viewBox="0 0 80 100"><ellipse cx="40" cy="97" rx="24" ry="3.5" fill="rgba(0,0,0,.15)"/>
+<rect x="24" y="68" width="13" height="28" rx="6" fill="${body}"/><rect x="43" y="68" width="13" height="28" rx="6" fill="${body}"/>
+<line x1="22" y1="52" x2="12" y2="34" stroke="#ffe2c6" stroke-width="7" stroke-linecap="round"/><line x1="58" y1="52" x2="68" y2="34" stroke="#ffe2c6" stroke-width="7" stroke-linecap="round"/>
+<rect x="20" y="44" width="40" height="34" rx="15" fill="${body}"/>
+<circle cx="12" cy="30" r="10" fill="#ff3b3b"/><circle cx="68" cy="30" r="10" fill="#ff3b3b"/>
+<circle cx="40" cy="26" r="19" fill="#ffe2c6"/>
+<path d="M21 24 Q22 5 40 6 Q58 5 59 24 Q50 14 40 15 Q30 14 21 24Z" fill="${hair}"/>
+<circle cx="33" cy="28" r="2.6" fill="#3b1028"/><circle cx="47" cy="28" r="2.6" fill="#3b1028"/>
+<path d="M29 22 L37 25 M51 22 L43 25" stroke="#3b1028" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M35 37 Q40 33 45 37" stroke="#3b1028" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<ellipse cx="26" cy="33" rx="3.5" ry="2" fill="#ff9ab8" opacity=".7"/><ellipse cx="54" cy="33" rx="3.5" ry="2" fill="#ff9ab8" opacity=".7"/></svg>`;}
+$('fiT').innerHTML=fighter('#4aa8ff','#2a5fa8');
+$('fiB').innerHTML=fighter('#ff5fa2','#a8285f');
+let G={s:'idle',t:0,b:0}, gTimers=[];
+function renderGame(){
+  $('cT').textContent=G.t; $('cB').textContent=G.b; $('pT').style.width=G.t+'%'; $('pB').style.width=G.b+'%';
+  const c=50+(G.t-G.b)*.22;
+  $('fT').style.top=`calc(${c}% - 96px)`; $('fB').style.top=`calc(${c}% + 4px)`; $('clash').style.top=c+'%';
+}
+function setMsg(t){$('m1').textContent=t;$('m2').textContent=t;}
+function resetGame(){
+  gTimers.forEach(clearTimeout); gTimers=[];
+  G={s:'idle',t:0,b:0}; renderGame();
+  setMsg('Wie klikt het eerst 100 keer? 🥊'); $('gbtn').style.display=''; $('gstart').classList.remove('gone');
+}
+function startGame(){
+  if(G.s==='count'||G.s==='play')return;
+  G={s:'count',t:0,b:0}; renderGame(); $('gbtn').style.display='none';
+  ['3','2','1','GO! 🥊'].forEach((t,i)=>gTimers.push(setTimeout(()=>{
+    setMsg(t); try{tickSnd('t');}catch(e){}
+    if(i===3)gTimers.push(setTimeout(()=>{$('gstart').classList.add('gone');G.s='play';},500));
+  },i*800)));
+  setMsg('Klaar?');
+}
+function tickSnd(side){const a=ctx(),t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.setValueAtTime(side==='t'?420:320,t);o.frequency.exponentialRampToValueAtTime(120,t+.08);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.1);}
+function hit(side){
+  if(G.s!=='play')return;
+  G[side]++;
+  const f=$(side==='t'?'fT':'fB'); f.classList.remove('punch'); void f.offsetWidth; f.classList.add('punch');
+  const c=$('clash'); c.classList.remove('boom'); void c.offsetWidth; c.classList.add('boom');
+  renderGame(); try{tickSnd(side);}catch(e){}
+  if(G[side]>=100)win(side);
+}
+$('bT').addEventListener('pointerdown',e=>{e.preventDefault();hit('t');});
+$('bB').addEventListener('pointerdown',e=>{e.preventDefault();hit('b');});
+function smooch(){
+  const a=ctx(); [0,.22].forEach(d=>{
+    const t=a.currentTime+d,o=a.createOscillator(),g=a.createGain();
+    o.type='sine';o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(260,t+.1);
+    g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.0001,t+.12);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.14);
+    const len=Math.floor(a.sampleRate*.08),buf=a.createBuffer(1,len,a.sampleRate),dd=buf.getChannelData(0);
+    for(let i=0;i<len;i++)dd[i]=(Math.random()*2-1)*(1-i/len);
+    const ns=a.createBufferSource();ns.buffer=buf;const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=2500;
+    const ng=a.createGain();ng.gain.value=.25;ns.connect(hp).connect(ng).connect(a.destination);ns.start(t);
+  });
+}
+function win(side){
+  G.s='done';
+  const top=side==='t';
+  $('wintext').innerHTML=(top?'Blauw':'Roze')+' wint! 🏆<br>Hier is je kus 😘';
+  $('wintext').style.cssText=top?'top:6%;transform:rotate(180deg)':'bottom:6%';
+  $('bigkiss').style.cssText=top?'top:20%':'bottom:20%';
+  $('bigkiss').innerHTML=LIPS;
+  const bk=$('bigkiss'); bk.style.animation='none'; void bk.offsetWidth; bk.style.animation='';
+  let h='';
+  for(let i=0;i<22;i++){
+    h+=`<div class="stamp" style="left:${Math.random()*85}%;top:${Math.random()*90}%;--r:${Math.floor(Math.random()*70-35)}deg;width:${50+Math.random()*60}px;animation-delay:${.5+i*.12}s">${LIPS}</div>`;
+  }
+  $('stamps').innerHTML=h;
+  $('kiss').classList.add('open');
+  try{smooch();setTimeout(smooch,900);navigator.vibrate&&navigator.vibrate([60,60,60]);}catch(e){}
+  for(let i=0;i<16;i++)setTimeout(()=>{
+    const hh=document.createElement('span');hh.className='heart';hh.textContent=['💗','💖','💕','💋'][i%4];
+    hh.style.left=(10+Math.random()*80)+'%';hh.style.top=(top?'30%':'70%');hh.style.setProperty('--dx',(Math.random()*120-60)+'px');
+    document.body.appendChild(hh);setTimeout(()=>hh.remove(),1800);
+  },i*140);
+}
+renderFilters();
+function closeKiss(){$('kiss').classList.remove('open');resetGame();}
+function again(){closeKiss();startGame();}
+
+/* ================= Toast / modal ================= */
+let toastT=null;
+function showToast(msg,fn){const b=$('toastBox');b.textContent=msg;b.onclick=fn||null;b.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>b.classList.remove('show'),3800);}
+function openModal(t){$('cmT').textContent=t;$('cm').hidden=false;}
+function closeModal(){$('cm').hidden=true;$('cmB').innerHTML='';}
+function bubbleFx(x,y,em){const s=document.createElement('span');s.className='bub';s.textContent=em;s.style.left=x+'px';s.style.top=y+'px';document.body.appendChild(s);setTimeout(()=>s.remove(),1300);}
+function store(k,v){try{if(v===undefined){const j=localStorage.getItem(k);return j?JSON.parse(j):null;}localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}}
+
+/* ================= Korting ================= */
+const CSHOPS=[
+ {n:'Shein',e:'🎀',c:'#111',home:'https://nl.shein.com/',tips:['Kijk in je account of de app bij "Coupons" en punten','Welkomstacties voor nieuwe klanten wisselen per periode']},
+ {n:'Zalando',e:'🧡',c:'#ff6900',home:'https://www.zalando.nl/',tips:['Zalando mailt zelf af en toe kortingscodes: check je inbox en spam','Kijk bij Outlet en Sale voor extra-korting acties']},
+ {n:'H&M',e:'❤️',c:'#e50010',home:'https://www2.hm.com/nl_nl/',tips:['Word gratis lid (Member) voor punten en voordeelbonnen','Check de Sale-sectie']},
+ {n:'Zara',e:'🖤',c:'#222',home:'https://www.zara.com/nl/',tips:['Zara werkt meestal met sale-periodes in plaats van codes','Let op de Sale in januari en juli']},
+ {n:'ABOUT YOU',e:'💜',c:'#c2185b',home:'https://www.aboutyou.nl/',tips:['Check nieuwsbrief en app voor welkomstkorting','Het couponveld zit bij het afrekenen']},
+ {n:'ASOS',e:'🩶',c:'#555',home:'https://www.asos.com/nl/',tips:['Student? Vraag studentenkorting aan via UNiDAYS of Student Beans','Bekijk de Sale- en outlet-sectie']},
+ {n:'Mango',e:'🤍',c:'#999',home:'https://shop.mango.com/nl',tips:['Meld je aan voor de nieuwsbrief en het klantprogramma','Check de Sale-sectie']},
+ {n:'bol',e:'💙',c:'#0000a4',home:'https://www.bol.com/nl/nl/',tips:['Kijk bij "Aanbiedingen" en de dagdeals','Vergelijk prijzen op Beslist voordat je koopt']},
+ {n:'Amazon.nl',e:'📦',c:'#ff9900',home:'https://www.amazon.nl/',tips:['Zoek op productpagina’s naar een "Coupon"-vinkje','Bekijk de pagina Deals']},
+ {n:'Vinted',e:'♻️',c:'#09b1ba',home:'https://www.vinted.nl/',tips:['Vinted heeft geen codes: bundel meerdere items voor bundelkorting','Stuur de verkoper een prijsvoorstel']},
+ {n:'Marktplaats',e:'🏷️',c:'#2d64f5',home:'https://www.marktplaats.nl/',tips:['Onderhandel met de verkoper','Kies "ophalen" om verzendkosten te besparen']}
+];
+let CODES=store('julia_codes')||[];
+function gUrl(q){return 'https://www.google.nl/search?q='+E(q);}
+function renderShopsK(){
+  const maand=new Date().toLocaleDateString('nl-NL',{month:'long',year:'numeric'});
+  $('cShops').innerHTML=CSHOPS.map(s=>`<div class="ks" style="--c:${s.c}"><h3>${s.e} ${s.n}</h3><ul>${s.tips.map(t=>`<li>${t}</li>`).join('')}</ul>
+   <div class="kbtn"><a target="_blank" rel="noopener" href="${gUrl(s.n+' kortingscode '+maand)}">🔎 Kortingscodes ${maand.split(' ')[0]}</a>
+   <a target="_blank" rel="noopener" href="${gUrl('site:pepper.nl '+s.n+' korting')}">🔥 Deals</a>
+   <a target="_blank" rel="noopener" href="${gUrl(s.n+' studentenkorting')}">🎓 Studenten</a>
+   <a target="_blank" rel="noopener" href="${s.home}">🏬 Winkel</a></div></div>`).join('');
+  $('cShop').innerHTML=CSHOPS.map((s,i)=>`<option value="${i}">${s.e} ${s.n}</option>`).join('')+'<option value="-1">✨ Andere winkel</option>';
+}
+function renderCodes(){
+  if(!CODES.length){$('cList').innerHTML='<div class="note">Nog geen codes bewaard. Vond je er één? Zet hem hierboven neer 💗</div>';return;}
+  const now=Date.now();
+  $('cList').innerHTML=CODES.map((c,i)=>{
+    const s=CSHOPS[c.shop]; const exp=c.exp&&new Date(c.exp+'T23:59:59').getTime()<now;
+    return `<div class="cp${exp?' exp':''}"><span style="font-size:28px">${s?s.e:'✨'}</span><div class="t"><b>${esc(c.code)}</b><small>${s?s.n:'Andere winkel'}${c.note?' · '+esc(c.note):''}${c.exp?' · tot '+c.exp:''}${exp?' · verlopen':''}</small></div>
+    <button onclick="copyCode(${i})">Kopieer</button>${s?`<button class="g" onclick="window.open(CSHOPS[${c.shop}].home,'_blank')">🏬</button>`:''}<button class="g" onclick="delCode(${i})">🗑️</button></div>`;
+  }).join('');
+}
+function addCode(){
+  const code=$('cCode').value.trim(); if(!code){$('cCode').focus();return;}
+  CODES.unshift({shop:parseInt($('cShop').value,10),code:code.toUpperCase(),note:$('cNote').value.trim(),exp:$('cExp').value});
+  store('julia_codes',CODES); $('cCode').value='';$('cNote').value='';$('cExp').value=''; renderCodes(); showToast('Code bewaard 💗');
+}
+function delCode(i){CODES.splice(i,1);store('julia_codes',CODES);renderCodes();}
+function copyCode(i){
+  const t=CODES[i].code, ok=()=>showToast('Gekopieerd: '+t);
+  const fb=()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok();}catch(e){showToast('Kopieer handmatig: '+t);}ta.remove();};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb();
+}
+renderShopsK(); renderCodes();
+
+/* ================= Katje ================= */
+const FURS=[
+ {n:'Oranje',e:'🟠',fur:'#ffb36b',belly:'#ffe9cf',stripe:'#e58a3c',line:'#3a1228',eye:'#7a4a1c'},
+ {n:'Grijs',e:'🔘',fur:'#a4afc0',belly:'#e8edf5',stripe:'#74808f',line:'#3a1228',eye:'#3f7a55'},
+ {n:'Zwart',e:'⚫',fur:'#3b3a4a',belly:'#5d5c70',stripe:'#25242f',line:'#ffe28a',eye:'#ffcf3a'},
+ {n:'Wit',e:'⚪',fur:'#fffafd',belly:'#ffffff',stripe:'#e6d8ef',line:'#3a1228',eye:'#4aa8ff'},
+ {n:'Roze',e:'🌸',fur:'#ffc2dc',belly:'#fff0f7',stripe:'#ff9cc4',line:'#3a1228',eye:'#8a3a6a'}
+];
+const H=3600000, D=86400000;
+const CAT=Object.assign({name:'Katje',fur:0,sound:true,love:0},(()=>{const j=store('julia_cat');return j&&j.fed?j:{fed:Date.now(),washed:Date.now(),litter:Date.now()};})());
+function saveCat(){store('julia_cat',CAT);}
+let ov={mood:'',until:0}, lastMood='', mouthOpen=false, faceKey='', washing=false, washDist=0, washLast=null, washStep=0, talkTimer=null;
+const MOODS={blij:['😸','blij'],speels:['😹','speels'],verliefd:['😻','verliefd'],tevreden:['😺','tevreden'],hongerig:['🍽️','hongerig'],verdrietig:['😿','verdrietig'],vies:['🤢','vies'],boos:['😾','boos'],walgend:['🤮','walgt van zijn bakje'],slaperig:['😴','slaperig']};
+const SAY={
+ blij:['Mrrp! 💗','Ik ben blij!','Mauw~'],speels:['Mjau! Speel met me!','Kijk mij eens! 🐾'],verliefd:['Purrrr… 😻','Ik hou van jou!'],tevreden:['Mmm, lekker!','Prrr~ 😺'],
+ hongerig:['Ik heb honger! 🍣','Voer me alsjeblieft!','Miauuuw! Eten!'],verdrietig:['Waarom vergeet je me? 😿','Ik heb zó veel honger…'],
+ vies:['Ik ben vies… wassen? 🧼','Mrauw, ik stink!'],boos:['SSSS! Ik ben boos! 😾','Verzorg me nou!'],walgend:['Bleh! Mijn bakje stinkt! 🤢','Poeh! Schoonmaken!'],slaperig:['Zzz… *geeuw*','Ik ga slapen 💤']
+};
+function moodNow(){
+  const now=Date.now();
+  if(ov.until>now)return ov.mood;
+  const hf=(now-CAT.fed)/60000, hw=(now-CAT.washed)/60000, hl=(now-CAT.litter)/H;
+  const over=(hf>60)+(hw>60)+(hl>24);
+  if(over>=2)return 'boos';
+  if(hf>120)return 'verdrietig';
+  if(hf>60)return 'hongerig';
+  if(hl>24)return 'walgend';
+  if(hw>60)return 'vies';
+  const hr=new Date().getHours(); if(hr>=23||hr<7)return 'slaperig';
+  return 'blij';
+}
+/* ---- uiterlijk ---- */
+function buildCat(){
+  $('catwrap').innerHTML=`<svg viewBox="0 0 240 260" id="catsvg">
+  <ellipse cx="120" cy="252" rx="72" ry="7" fill="rgba(0,0,0,.14)"/>
+  <g id="tail"><path d="M168 224 C222 224 236 172 212 148" stroke="var(--fur)" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M205 160 q8 6 8 -12" stroke="var(--stripe)" stroke-width="6" fill="none" stroke-linecap="round"/></g>
+  <g id="cbody">
+    <ellipse cx="120" cy="192" rx="62" ry="56" fill="var(--fur)"/>
+    <ellipse cx="120" cy="204" rx="36" ry="38" fill="var(--belly)"/>
+    <path d="M68 170 q10 4 14 12 M172 170 q-10 4 -14 12 M64 196 q12 2 16 10 M176 196 q-12 2 -16 10" stroke="var(--stripe)" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <rect x="82" y="216" width="27" height="30" rx="13" fill="var(--fur)"/><rect x="131" y="216" width="27" height="30" rx="13" fill="var(--fur)"/>
+    <ellipse cx="95" cy="245" rx="18" ry="9" fill="var(--belly)"/><ellipse cx="145" cy="245" rx="18" ry="9" fill="var(--belly)"/>
+  </g>
+  <g id="dirt" style="opacity:0"><ellipse cx="90" cy="190" rx="9" ry="6" fill="#8a6a4a"/><ellipse cx="150" cy="200" rx="11" ry="7" fill="#8a6a4a"/><ellipse cx="120" cy="222" rx="8" ry="5" fill="#8a6a4a"/><ellipse cx="82" cy="108" rx="6" ry="4" fill="#8a6a4a"/><ellipse cx="160" cy="84" rx="7" ry="4" fill="#8a6a4a"/></g>
+  <g id="chead">
+    <path d="M66 86 L60 28 L110 62Z" fill="var(--fur)"/><path d="M174 86 L180 28 L130 62Z" fill="var(--fur)"/>
+    <path d="M71 72 L68 42 L96 62Z" fill="#ffb3cf"/><path d="M169 72 L172 42 L144 62Z" fill="#ffb3cf"/>
+    <ellipse cx="120" cy="106" rx="60" ry="52" fill="var(--fur)"/>
+    <path d="M120 56 v14 M107 58 l3 12 M133 58 l-3 12" stroke="var(--stripe)" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="120" cy="128" rx="25" ry="18" fill="var(--belly)"/>
+    <path d="M70 124 L38 116 M70 132 L40 134 M170 124 L202 116 M170 132 L200 134" stroke="var(--stripe)" stroke-width="2" opacity=".7" stroke-linecap="round"/>
+    <g id="face"></g>
+  </g>
+  <g id="foam"></g><g id="fx"></g></svg>`;
+  applyFur();
+}
+function applyFur(){const F=FURS[CAT.fur],w=$('catwrap');w.style.setProperty('--fur',F.fur);w.style.setProperty('--belly',F.belly);w.style.setProperty('--stripe',F.stripe);faceKey='';setFace();}
+function faceSVG(m,open){
+  const F=FURS[CAT.fur], L=F.line, E=F.eye, P='#2a0c1c';
+  const eyeO=(x,ry,big)=>`<ellipse cx="${x}" cy="106" rx="${big?10.5:9}" ry="${ry}" fill="${E}"/><ellipse cx="${x}" cy="106" rx="${big?5.5:4.5}" ry="${ry*.85}" fill="${P}"/><circle cx="${x-3}" cy="${106-ry*.45}" r="${big?3.8:3.2}" fill="#fff"/><circle cx="${x+3}" cy="${106+ry*.4}" r="1.6" fill="#fff"/>`;
+  const arc=(x,up)=>`<path d="M${x-10} ${up?109:102} Q${x} ${up?95:115} ${x+10} ${up?109:102}" stroke="${L}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
+  const heart=x=>`<path d="M${x} 115 C${x-17} 102 ${x-9} 90 ${x} 99 C${x+9} 90 ${x+17} 102 ${x} 115Z" fill="#ff3d8f"/>`;
+  const brow=(a,b,c,d)=>`<path d="M${a} ${b} L${c} ${d}" stroke="${L}" stroke-width="3.6" stroke-linecap="round"/>`;
+  const ms=`stroke="${L}" stroke-width="3" fill="none" stroke-linecap="round"`;
+  const M={
+    smile:`<path d="M120 128 L120 132 M120 132 Q113 141 106 133 M120 132 Q127 141 134 133" ${ms}/>`,
+    sad:`<path d="M120 128 L120 132 M120 132 Q113 126 106 135 M120 132 Q127 126 134 135" ${ms}/>`,
+    flat:`<path d="M120 128 L120 132 M109 135 L131 135" ${ms}/>`,
+    open:`<ellipse cx="120" cy="140" rx="9" ry="10" fill="#7a1840"/><ellipse cx="120" cy="145" rx="5.5" ry="4" fill="#ff7aa8"/>`,
+    small:`<ellipse cx="120" cy="137" rx="5" ry="6" fill="#7a1840"/>`,
+    blep:`<path d="M120 128 L120 132 M120 132 Q113 141 106 133 M120 132 Q127 141 134 133" ${ms}/><path d="M115 136 Q120 152 125 136Z" fill="#ff7aa8"/>`,
+    hiss:`<path d="M103 131 Q120 152 137 131 Q120 139 103 131Z" fill="#7a1840"/><path d="M110 133 l3 8 l3 -8Z M124 133 l3 8 l3 -8Z" fill="#fff"/>`,
+    wavy:`<path d="M120 128 L120 132 M104 138 Q111 130 118 138 T132 138" ${ms}/>`
+  };
+  let eyes='',brows='',mouth='',fx='',blush='#ff8fb5';
+  switch(m){
+    case 'blij':eyes=eyeO(96,10)+eyeO(144,10);mouth=M.smile;break;
+    case 'tevreden':eyes=arc(96,true)+arc(144,true);mouth=M.smile;break;
+    case 'verliefd':eyes=heart(96)+heart(144);mouth=M.smile;fx=`<text class="fh" x="30" y="70" font-size="22">💗</text><text class="fh" x="190" y="60" font-size="18" style="animation-delay:.8s">💕</text>`;break;
+    case 'speels':eyes=arc(96,true)+eyeO(144,10);mouth=M.blep;break;
+    case 'hongerig':eyes=eyeO(96,12,1)+eyeO(144,12,1);brows=brow(84,93,102,87)+brow(156,93,138,87);mouth=M.small;break;
+    case 'verdrietig':eyes=eyeO(96,12,1)+eyeO(144,12,1);brows=brow(82,95,102,86)+brow(158,95,138,86);mouth=M.sad;fx=`<ellipse class="tear" cx="88" cy="120" rx="3.2" ry="5" fill="#7ad0ff"/><ellipse class="tear" cx="152" cy="120" rx="3.2" ry="5" fill="#7ad0ff" style="animation-delay:.6s"/>`;break;
+    case 'vies':eyes=eyeO(96,5)+eyeO(144,5);brows=brow(84,92,104,99)+brow(156,92,136,99);mouth=M.flat;fx=`<text x="196" y="170" font-size="22" class="fh">💨</text>`;break;
+    case 'boos':eyes=eyeO(96,6)+eyeO(144,6);brows=brow(82,86,104,100)+brow(158,86,136,100);mouth=M.hiss;fx=`<text x="170" y="52" font-size="26" class="fh">💢</text>`;break;
+    case 'walgend':eyes=`<path d="M88 98 L106 106 L88 114 M152 98 L134 106 L152 114" stroke="${L}" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;mouth=M.wavy;blush='#a6dc6a';fx=`<text x="186" y="64" font-size="20" class="fh">💦</text>`;break;
+    case 'slaperig':eyes=arc(96,false)+arc(144,false);mouth=M.small;fx=`<g class="zzz"><text x="178" y="70" font-size="22" fill="#7aa8ff" font-weight="800" font-family="sans-serif">Z</text><text x="198" y="46" font-size="15" fill="#7aa8ff" font-weight="800" font-family="sans-serif">z</text></g>`;break;
+  }
+  if(open&&m!=='slaperig')mouth=M.open;
+  const nose=`<path d="M113 119 Q120 115 127 119 Q124 127 120 128 Q116 127 113 119Z" fill="#ff7aa8"/>`;
+  return {face:`<ellipse cx="76" cy="124" rx="10" ry="5.5" fill="${blush}" opacity=".55"/><ellipse cx="164" cy="124" rx="10" ry="5.5" fill="${blush}" opacity=".55"/><g class="eyes">${eyes}</g>${brows}${nose}${mouth}`,fx};
+}
+function setFace(){
+  const m=lastMood||moodNow(), k=m+mouthOpen+CAT.fur; if(k===faceKey)return; faceKey=k;
+  const f=faceSVG(m,mouthOpen); $('face').innerHTML=f.face; $('fx').innerHTML=f.fx;
+  $('catwrap').className='m-'+m+($('catwrap').classList.contains('bob')?' bob':'');
+}
+function renderMood(){
+  const m=moodNow(); lastMood=m; faceKey=''; setFace();
+  $('catMood').textContent=MOODS[m][0]+' '+MOODS[m][1];
+  const dirty=(Date.now()-CAT.washed)/60000; $('dirt').style.opacity=dirty>60?Math.min(.85,(dirty-60)/120):0;
+}
+/* ---- behoeften ---- */
+const pct=(since,per)=>Math.max(0,1-(Date.now()-since)/per);
+function fmt(ms){ms=Math.abs(ms);const m=Math.floor(ms/60000),h=Math.floor(m/60);return h>=24?Math.floor(h/24)+'d '+(h%24)+'u':h>0?h+'u '+(m%60)+'m':m+' min';}
+function renderMeters(){
+  const now=Date.now();
+  const rows=[['🍣','Eten',CAT.fed,H],['🧼','Schoon',CAT.washed,H],['🚽','Kattenbak',CAT.litter,D]];
+  let h=rows.map(r=>{const left=r[2]+r[3]-now,p=Math.max(0,left/r[3]);const col=p>.5?'#4cd08a':p>.2?'#ffb340':'#ff5a6a';
+    return `<div class="mt"><span>${r[0]}</span><div class="mb"><i style="width:${p*100}%;background:${col}"></i></div><small style="${left<0?'color:#e0384a':''}">${left>=0?'nog '+fmt(left):'te laat: '+fmt(left)+' ⚠️'}</small></div>`;}).join('');
+  h+=`<div class="mt"><span>❤️</span><div class="mb"><i style="width:${Math.min(100,CAT.love*4)}%;background:linear-gradient(90deg,#ff5fa2,#ff8cc0)"></i></div><small>${CAT.love} knuffels</small></div>`;
+  $('cmeters').innerHTML=h;
+  const fedRecent=now-CAT.fed<H; $('bowltxt').textContent=fedRecent?'vol':'leeg';
+  const poops=Math.min(6,Math.floor((now-CAT.litter)/(D/6)));
+  $('lbx').textContent=(poops?'💩'.repeat(poops):'✨')+((now-CAT.litter>D)?'🪰':'');
+  $('lbox').classList.toggle('stink',now-CAT.litter>D);
+}
+function renderCatAll(){renderMood();renderMeters();}
+/* ---- geluid ---- */
+function meow(a,t,o){
+  const osc=a.createOscillator(); osc.type='sawtooth';
+  const [f0,f1,f2]=o.f; osc.frequency.setValueAtTime(f0,t); osc.frequency.linearRampToValueAtTime(f1,t+o.dur*.4); osc.frequency.linearRampToValueAtTime(f2,t+o.dur);
+  const lfo=a.createOscillator(), lg=a.createGain(); lfo.frequency.value=o.vr||6; lg.gain.value=o.vib||8; lfo.connect(lg); lg.connect(osc.frequency);
+  const g=a.createGain(); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(o.gain,t+.04); g.gain.setValueAtTime(o.gain,t+o.dur*.7); g.gain.exponentialRampToValueAtTime(.0001,t+o.dur);
+  const b1=a.createBiquadFilter(); b1.type='bandpass'; b1.Q.value=4; b1.frequency.setValueAtTime(700,t); b1.frequency.linearRampToValueAtTime(1500,t+o.dur*.5); b1.frequency.linearRampToValueAtTime(900,t+o.dur);
+  const b2=a.createBiquadFilter(); b2.type='bandpass'; b2.Q.value=5; b2.frequency.setValueAtTime(2300,t); b2.frequency.linearRampToValueAtTime(1900,t+o.dur);
+  const g2=a.createGain(); g2.gain.value=.5;
+  osc.connect(b1); b1.connect(g); osc.connect(b2); b2.connect(g2); g2.connect(g); g.connect(a.destination);
+  osc.start(t); lfo.start(t); osc.stop(t+o.dur+.05); lfo.stop(t+o.dur+.05);
+}
+function purr(a,t,dur,gain){
+  const o=a.createOscillator(); o.type='sawtooth'; o.frequency.value=72;
+  const lp=a.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=420;
+  const am=a.createGain(); am.gain.value=gain*.5;
+  const lfo=a.createOscillator(), lg=a.createGain(); lfo.frequency.value=23; lg.gain.value=gain*.5; lfo.connect(lg); lg.connect(am.gain);
+  const e=a.createGain(); e.gain.setValueAtTime(.0001,t); e.gain.exponentialRampToValueAtTime(1,t+.4); e.gain.setValueAtTime(1,t+dur-.5); e.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(lp); lp.connect(am); am.connect(e); e.connect(a.destination);
+  o.start(t); lfo.start(t); o.stop(t+dur+.05); lfo.stop(t+dur+.05);
+}
+const CATSND={
+ blij:(a,t)=>{meow(a,t,{f:[520,760,600],dur:.16,gain:.28,vib:4});meow(a,t+.2,{f:[560,820,640],dur:.14,gain:.25,vib:4});return .4;},
+ speels:(a,t)=>{meow(a,t,{f:[700,1100,800],dur:.4,gain:.3,vib:10});return .5;},
+ verliefd:(a,t)=>{purr(a,t,2.6,.5);return 2.6;},
+ tevreden:(a,t)=>{purr(a,t,1.8,.45);meow(a,t+.1,{f:[500,700,560],dur:.14,gain:.2});return 1.8;},
+ hongerig:(a,t)=>{meow(a,t,{f:[480,820,520],dur:.9,gain:.38,vib:9});meow(a,t+1.1,{f:[500,860,540],dur:.8,gain:.38,vib:9});return 1.9;},
+ verdrietig:(a,t)=>{meow(a,t,{f:[900,780,420],dur:1.2,gain:.3,vib:16,vr:7});return 1.3;},
+ vies:(a,t)=>{meow(a,t,{f:[380,300,240],dur:.55,gain:.35,vib:5});noise(a,t+.4,.35,'highpass',3000,7000,1,.12,.05);return .8;},
+ boos:(a,t)=>{noise(a,t,.7,'highpass',2500,8000,1,.35,.05);meow(a,t+.1,{f:[130,100,80],dur:.8,gain:.3,vib:25});return .9;},
+ walgend:(a,t)=>{noise(a,t,.4,'bandpass',900,300,3,.35,.03);meow(a,t,{f:[250,200,150],dur:.4,gain:.25,vib:20});return .5;},
+ slaperig:(a,t)=>{meow(a,t,{f:[380,640,260],dur:1.3,gain:.22,vib:5});noise(a,t,1.2,'lowpass',700,300,.5,.1,.3);return 1.4;}
+};
+function audioOK(){return typeof ac!=='undefined'&&ac&&ac.state==='running';}
+function catSound(m,force){
+  if(!force&&(!CAT.sound||!audioOK()||document.visibilityState==='hidden'))return;
+  try{const a=ctx(); const d=CATSND[m](a,a.currentTime+.02); if(m!=='verliefd'&&m!=='tevreden')talkFor(d*1000);}catch(e){}
+}
+function talkFor(ms){
+  if(current!=='cat')return;
+  clearInterval(talkTimer); let n=0; $('catwrap').classList.add('bob');
+  talkTimer=setInterval(()=>{mouthOpen=!mouthOpen;setFace();n++;if(n*170>=ms){clearInterval(talkTimer);mouthOpen=false;setFace();$('catwrap').classList.remove('bob');}},170);
+}
+function say(txt){const b=$('cbubble');b.textContent=txt;b.classList.add('show');clearTimeout(say.t);say.t=setTimeout(()=>b.classList.remove('show'),3800);}
+function pick1(a){return a[Math.floor(Math.random()*a.length)];}
+function playMood(m,force){
+  const txt=pick1(SAY[m]);
+  if(current==='cat')say(txt);
+  else if(['hongerig','verdrietig','vies','boos','walgend'].includes(m))showToast('🐱 '+CAT.name+': '+txt,()=>go('cat'));
+  catSound(m,force);
+}
+/* ---- automatische loop ---- */
+let nextSnd=Date.now()+12000;
+function catTick(){
+  const now=Date.now(), m=moodNow(), onCat=current==='cat';
+  if(m!==lastMood){lastMood=m;faceKey='';if(onCat)renderMood();}
+  if(onCat&&!washing)renderMeters();
+  if(now>=nextSnd){
+    const need=['hongerig','verdrietig','vies','boos','walgend'].includes(m);
+    if(need){playMood(m);nextSnd=now+25000+Math.random()*25000;}
+    else{
+      if(onCat){
+        if(m==='blij'&&Math.random()<.35){ov={mood:'speels',until:now+6000};renderMood();playMood('speels');}
+        else if(Math.random()<.7)playMood(m);
+      }
+      nextSnd=now+15000+Math.random()*25000;
+    }
+  }
+}
+setInterval(catTick,1000);
+/* ---- acties ---- */
+function renameCat(){CAT.name=$('catName').value||'Katje';saveCat();}
+function togCatSound(){CAT.sound=!CAT.sound;saveCat();$('cSnd').textContent=CAT.sound?'🔊 Katjesgeluid aan':'🔇 Katjesgeluid uit';}
+function setFur(i){CAT.fur=i;saveCat();applyFur();renderFurChips();}
+function renderFurChips(){$('cFur').innerHTML=FURS.map((f,i)=>chip(f.e+' '+f.n,CAT.fur===i,`setFur(${i})`)).join('');}
+function petCat(ev){
+  if(washing)return;
+  const now=Date.now(); if(petCat.t&&now-petCat.t<1500)return; petCat.t=now;
+  CAT.love++;saveCat();
+  const r=$('catwrap').getBoundingClientRect(); for(let i=0;i<5;i++)bubbleFx(r.left+r.width/2+(Math.random()*90-45),r.top+40,['💗','💕','✨'][i%3]);
+  if(moodNow()==='blij'||moodNow()==='slaperig'||moodNow()==='tevreden'||moodNow()==='speels'){ov={mood:'verliefd',until:now+8000};}
+  else {say('Eerst even verzorgen alsjeblieft…');}
+  renderMood();renderMeters();
+  if(ov.mood==='verliefd'&&ov.until>now){say(pick1(SAY.verliefd));catSound('verliefd',true);}
+  else catSound(moodNow(),true);
+}
+$('catwrap').addEventListener('click',()=>petCat());
+/* voeren */
+function openFood(){
+  openModal('Wat wil '+CAT.name+' eten? 🍣');
+  $('cmB').innerHTML=`<p class="instr">Je katje heeft elk uur honger.</p><div class="foodrow"><button class="food" onclick="feed('🐟')"><span>🐟</span>Visje</button><button class="food" onclick="feed('🥫')"><span>🥫</span>Blikje</button><button class="food" onclick="feed('🥛')"><span>🥛</span>Melk</button></div>`;
+}
+function feed(em){
+  closeModal(); const now=Date.now();
+  if((now-CAT.fed)/60000<20){say('Ik zit nog vol! 😸');catSound('blij',true);return;}
+  CAT.fed=now;CAT.love+=em==='🐟'?2:1;saveCat();ov={mood:'tevreden',until:now+9000};
+  $('bowltxt').textContent=em; renderMood();renderMeters();
+  let n=0; const a=ctx();
+  const iv=setInterval(()=>{mouthOpen=!mouthOpen;setFace();
+    const t=a.currentTime; if(em==='🥛')tone(a,'sine',500,900,t,.07,.25,.005); else noise(a,t,.06,'highpass',2000,4500,1,.4,.003);
+    if(++n>=8){clearInterval(iv);mouthOpen=false;setFace();say('Mmm lekker! 😻');catSound('tevreden',true);}},260);
+}
+/* wassen */
+function startWash(){
+  if(washing)return; closeModal();
+  washing=true;washDist=0;washLast=null;washStep=0; ov={mood:'boos',until:Date.now()+9e8}; renderMood();
+  $('cstage').classList.add('washing'); $('washbar').hidden=false; $('washtxt').textContent='Wrijf over het katje 🧼'; $('washfill').style.width='0%'; $('foam').innerHTML='';
+  say('Mauw! Niet nat maken! 😾');
+}
+function cancelWash(){
+  if(!washing)return; washing=false; ov={mood:'',until:0};
+  $('cstage').classList.remove('washing'); $('washbar').hidden=true; $('foam').innerHTML=''; renderMood();
+}
+$('cstage').addEventListener('pointermove',e=>{
+  if(!washing||washDist>=1800)return;
+  if(washLast){washDist+=Math.hypot(e.clientX-washLast[0],e.clientY-washLast[1]);}
+  washLast=[e.clientX,e.clientY];
+  if(Math.random()<.25)bubbleFx(e.clientX-10,e.clientY-10,'🫧');
+  const p=Math.min(1,washDist/1800); $('washfill').style.width=(p*100)+'%';
+  const nf=Math.floor(p*16),old=$('foam').children.length;
+  for(let i=old;i<nf;i++){const x=70+Math.random()*100,y=70+Math.random()*170;$('foam').insertAdjacentHTML('beforeend',`<circle cx="${x}" cy="${y}" r="${9+Math.random()*9}" fill="#fff" stroke="#bfe6ff" stroke-width="2" opacity=".92"/>`);}
+  const step=Math.floor(p*4); if(step>washStep&&p<1){washStep=step;say(pick1(['Mauw, het kriebelt!','Brr, koud water!','Nog even volhouden…']));try{if(audioOK())noise(ctx(),ctx().currentTime,.12,'bandpass',1800,1200,3,.12,.01);}catch(_){}}
+  if(p>=1){washing=false;rinse();}
+});
+function rinse(){
+  $('washtxt').textContent='Spoelen… 🚿'; $('foam').innerHTML=$('foam').innerHTML;
+  try{noise(ctx(),ctx().currentTime,1.2,'bandpass',3000,1500,1,.3,.1);}catch(_){}
+  const r=$('catwrap').getBoundingClientRect(); for(let i=0;i<10;i++)setTimeout(()=>bubbleFx(r.left+20+Math.random()*(r.width-40),r.top+10,'💧'),i*110);
+  setTimeout(()=>{
+    CAT.washed=Date.now();CAT.love+=2;saveCat();$('foam').innerHTML='';
+    $('cstage').classList.remove('washing');$('washbar').hidden=true;
+    ov={mood:'tevreden',until:Date.now()+9000};renderCatAll();say('Ik ben schoon en zacht! ✨');catSound('tevreden',true);
+    for(let i=0;i<6;i++)bubbleFx(r.left+r.width/2+(Math.random()*120-60),r.top+60+Math.random()*100,'✨');
+  },1400);
+}
+/* kattenbak */
+const LSTEPS=[
+ ['1. Schep de drolletjes 💩','Tik op alle drolletjes om ze op te scheppen'],
+ ['2. Weggooien 🗑️','Tik op de prullenbak om het vuil weg te gooien'],
+ ['3. Schrobben 🧽','Wrijf met je vinger over het bakje tot het schoon is'],
+ ['4. Nieuw strooisel 🪣','Tik 5 keer op de zak om vers strooisel te strooien'],
+ ['5. Frisse geur 🌸','Tik 3 keer op de spray']
+];
+let LS={step:0,n:0,total:0,dist:0,last:null};
+function openLitter(){LS={step:0,n:0,total:0,dist:0,last:null};openModal('Kattenbak schoonmaken 🧹');litterStep();}
+function dots(){return '<div class="dots">'+LSTEPS.map((_,i)=>`<i class="${i<=LS.step?'on':''}"></i>`).join('')+'</div>';}
+function litterStep(){
+  const s=LSTEPS[LS.step]; let h=dots()+`<p class="instr"><b>${s[0]}</b><br>${s[1]}</p>`;
+  if(LS.step===0){
+    const poops=Math.floor((Date.now()-CAT.litter)/(D/6)); LS.total=Math.max(3,Math.min(8,poops+3)); LS.n=0;
+    h+='<div class="poops">'+Array.from({length:LS.total},()=>`<button class="poop" onclick="scoop(this)">💩</button>`).join('')+'</div>';
+  }
+  if(LS.step===1)h+=`<button class="bigbtn blue" style="font-size:60px" onclick="trash()">🗑️</button>`;
+  if(LS.step===2){h+=`<div class="scrub" id="scrub">🧽</div><div class="pbar"><i id="scfill"></i></div>`;}
+  if(LS.step===3){LS.n=0;h+=`<button class="bigbtn blue" style="font-size:52px" onclick="pour()">🛍️</button><div class="pbar"><i id="pofill"></i></div>`;}
+  if(LS.step===4){LS.n=0;h+=`<button class="bigbtn" style="font-size:52px" onclick="spray()">🧴</button><div class="instr" id="spr" style="text-align:center;font-size:32px;min-height:44px"></div>`;}
+  $('cmB').innerHTML=h;
+  if(LS.step===2){LS.dist=0;LS.last=null;const sc=$('scrub');
+    sc.addEventListener('pointermove',e=>{if(LS.step!==2)return;if(LS.last)LS.dist+=Math.hypot(e.clientX-LS.last[0],e.clientY-LS.last[1]);LS.last=[e.clientX,e.clientY];
+      if(Math.random()<.3)bubbleFx(e.clientX-10,e.clientY-10,'🫧');
+      const p=Math.min(1,LS.dist/1400);$('scfill').style.width=p*100+'%';if(p>=1){LS.step=99;setTimeout(()=>{LS.step=3;litterStep();},300);}});
+    sc.addEventListener('pointerup',()=>{LS.last=null;});}
+}
+function nextL(){LS.step++;if(LS.step>=LSTEPS.length)finishLitter();else litterStep();}
+function scoop(b){if(b.classList.contains('gone'))return;b.classList.add('gone');LS.n++;try{tone(ctx(),'sine',700,200,ctx().currentTime,.08,.5,.004);}catch(_){}if(LS.n>=LS.total)setTimeout(nextL,450);}
+function trash(){try{const a=ctx();noise(a,a.currentTime,.25,'lowpass',600,200,1,.5,.01);}catch(_){}setTimeout(nextL,250);}
+function pour(){LS.n++;try{const a=ctx();noise(a,a.currentTime,.3,'bandpass',1200,500,1,.3,.02);}catch(_){}$('pofill').style.width=Math.min(100,LS.n*20)+'%';if(LS.n>=5)setTimeout(nextL,400);}
+function spray(){LS.n++;try{const a=ctx();noise(a,a.currentTime,.3,'highpass',4000,7000,1,.25,.02);}catch(_){}$('spr').textContent+='✨';if(LS.n>=3)setTimeout(nextL,500);}
+function finishLitter(){
+  CAT.litter=Date.now();CAT.love+=3;saveCat();closeModal();ov={mood:'tevreden',until:Date.now()+9000};
+  renderCatAll();say('Wat een schoon bakje! 😻');catSound('tevreden',true);showToast('Kattenbak is weer schoon ✨');
+}
+buildCat(); renderFurChips(); $('catName').value=CAT.name; $('cSnd').textContent=CAT.sound?'🔊 Katjesgeluid aan':'🔇 Katjesgeluid uit'; renderCatAll();
+
+/* ================= Live shoppen ================= */
+// Alleen beschikbaar met een server of in de Android-app; verborgen in de webversie.
+const PROXY=location.protocol==='file:'?'https://juliashop.invalid/api/public/shop-proxy':'/api/public/shop-proxy';
+const LSHOPS=[{k:'ay',n:'ABOUT YOU',e:'💜',s:'nieuw'},{k:'mp',n:'Marktplaats',e:'🏷️',s:'tweedehands'}];
+const LSORT=[['std','Beste match'],['low','Laagste prijs'],['high','Hoogste prijs']];
+const LIVE={shops:new Set(['ay','mp']),sort:'std',items:[],cur:-1,sel:'',run:0};
+let CART=store('julia_cart')||[];
+const euro=c=>'€ '+(c/100).toFixed(2).replace('.',',');
+const escA=s=>esc(String(s==null?'':s)).replace(/'/g,'&#39;');
+const LSTOP=new Set(['dames','heren','meisjes','jongens','voor','maat','met','de','het','een','en','in','van']);
+const LSYN={spijkerbroek:'jeans',spijkerbroeken:'jeans',spijkerjas:'jeansjas',spijkerrok:'jeansrok',gympen:'sneakers'};
+const LCOL=[['donkerblauw',/navy|donkerblauw|nachtblauw|marine/],['lichtblauw',/lichtblauw|hemelsblauw|pastelblauw|babyblauw/],['blauw',/blauw|navy|denim|blue/],
+ ['wit',/wit|white|cr[eè]me|ecru/],['zwart',/zwart|black/],['roze',/roze|pink|rosa|ros[eé]|fuchsia|magenta/],['rood',/rood|bordeaux|bourgogne/],
+ ['groen',/groen|kaki|olijf|mint/],['geel',/geel|mosterd/],['paars',/paars|lila|lavendel|violet/],['bruin',/bruin|camel|cognac|chocola/],
+ ['oranje',/oranje|koraal|perzik/],['beige',/beige|nude|zand|taupe/],['grijs',/grijs|grey|antraciet/]];
+function lParse(text){
+  const words=[],cols=[];
+  text.toLowerCase().split(/[^a-z0-9à-ÿ&'-]+/).filter(Boolean).forEach(w=>{
+    if(LSTOP.has(w))return;
+    const c=LCOL.find(x=>w===x[0]||w===x[0]+'e');
+    if(c){cols.push(c[1]);return;}
+    words.push(LSYN[w]||w);
+  });
+  return {words,cols};
+}
+const lRoot=w=>w.length>5?w.replace(/(en|e|s)$/,''):w;
+function lRenderOpts(){
+  $('lShops').innerHTML=LSHOPS.map(s=>chip(s.e+' '+s.n+' · '+s.s,LIVE.shops.has(s.k),`lTogShop('${s.k}')`)).join('');
+  $('lSort').innerHTML=LSORT.map(s=>chip(s[1],LIVE.sort===s[0],`lSetSort('${s[0]}')`)).join('');
+}
+function lTogShop(k){LIVE.shops.has(k)?LIVE.shops.delete(k):LIVE.shops.add(k);if(!LIVE.shops.size)LIVE.shops.add(k);lRenderOpts();}
+function lSetSort(s){LIVE.sort=s;lRenderOpts();if(LIVE.items.length){lSortItems();lRender([]);}}
+function lQuick(p,s,m){$('lq').value=p;$('lsize').value=s;$('lmax').value=m;lSearch();}
+async function pj(u){
+  const r=await fetch(PROXY+'?u='+E(u));
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.json();
+}
+const sameSize=(a,b)=>String(a).trim().toLowerCase()===String(b).trim().toLowerCase();
+async function lAboutYou(text,size,mx){
+  const {words,cols}=lParse(text);
+  const terms=[words.join(' ')||text];
+  if(words.length>1)words.slice().sort((a,b)=>b.length-a.length).slice(0,2).forEach(w=>terms.push(w));
+  const mk=t=>{
+    let u='https://api-cloud.aboutyou.de/v1/products?shopId=545&perPage=60&with='+E('attributes:key(brand|name|colorDetail),images.attributes:key(imageView),variants,variants.attributes:key(shopSize),priceRange')+'&filters%5Bterm%5D='+E(t);
+    if(mx)u+='&filters%5BmaxPrice%5D='+Math.round(mx*100);
+    return u;
+  };
+  const res=await Promise.allSettled(terms.map(t=>pj(mk(t))));
+  if(res.every(r=>r.status==='rejected'))throw res[0].reason;
+  const seen=new Set(),out=[];
+  res.forEach(r=>{if(r.status!=='fulfilled')return;(r.value.entities||[]).forEach(e=>{
+    if(seen.has(e.id)||e.isSoldOut)return; seen.add(e.id);
+    const a=e.attributes||{}, one=x=>x&&x.values?(Array.isArray(x.values)?x.values.map(v=>v.label):[x.values.label]):[];
+    const brand=one(a.brand)[0]||'', name=one(a.name)[0]||'', colors=one(a.colorDetail);
+    const sizes=[];(e.variants||[]).forEach(v=>{const l=one((v.attributes||{}).shopSize)[0];if(l&&v.stock&&v.stock.quantity>0&&!sizes.includes(l))sizes.push(l);});
+    const pr=(e.priceRange||{}).min||{};
+    const imgs=(e.images||[]).map(i=>'https://cdn.aboutyou.de/file/'+i.hash).slice(0,8);
+    if(!imgs.length||!pr.withTax)return;
+    const txt=(brand+' '+name).toLowerCase(), col=colors.join(' ').toLowerCase();
+    let score=0; words.forEach(w=>{if(txt.includes(lRoot(w)))score+=2;});
+    const colHit=cols.length&&cols.some(rx=>rx.test(col)); if(colHit)score+=3;
+    const slug=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'x';
+    out.push({id:'ay'+e.id,k:'ay',shop:'ABOUT YOU',title:(brand+' '+name).trim(),price:pr.withTax,was:pr.beforeSaleWithTax||0,ptxt:euro(pr.withTax),
+      imgs,sizes,url:`https://www.aboutyou.nl/p/${slug(brand)}/${slug(name)}-${e.id}`,cond:'Nieuw',color:colors.join(', '),desc:'',loc:'',score,colHit,w:'?width=500'});
+  });});
+  let list=out;
+  if(size){list=list.filter(p=>p.sizes.some(s=>sameSize(s,size)));}
+  if(cols.length&&list.filter(p=>p.colHit).length>=4)list=list.filter(p=>p.colHit);
+  const top=Math.max(0,...list.map(p=>p.score));
+  if(top>0)list=list.filter(p=>p.score>0);
+  return list.sort((a,b)=>b.score-a.score).slice(0,40);
+}
+const MPTYPE={MIN_BID:'Bieden vanaf ',FAST_BID:'Bieden',SEE_DESCRIPTION:'Zie omschrijving',NOTK:'Prijs n.o.t.k.',ON_REQUEST:'Prijs op aanvraag',FREE:'Gratis',EXCHANGE:'Ruilen',RESERVED:'Gereserveerd'};
+async function lMarktplaats(text,size,mx){
+  let u='https://www.marktplaats.nl/lrp/api/search?limit=30&offset=0&query='+E(text+(size?' maat '+size:''));
+  if(mx)u+='&attributeRanges%5B%5D='+E('PriceCents:0:'+Math.round(mx*100));
+  const d=await pj(u);
+  return (d.listings||[]).map(l=>{
+    const pi=l.priceInfo||{}, c=pi.priceCents||0, ty=pi.priceType||'FIXED', at={};
+    (l.extendedAttributes||l.attributes||[]).forEach(a=>at[a.key]=a.value);
+    const sk=Object.keys(at).find(k=>/size/i.test(k));
+    const imgs=(l.pictures||[]).map(p=>p.largeUrl||p.mediumUrl).filter(Boolean).slice(0,8);
+    let ptxt=ty==='FIXED'?euro(c):(MPTYPE[ty]||'Prijs zie advertentie'); if(ty==='MIN_BID')ptxt+=euro(c);
+    return {id:'mp'+l.itemId,k:'mp',shop:'Marktplaats',title:l.title||'',price:(ty==='FIXED'||ty==='MIN_BID')?c:0,was:0,ptxt,imgs,
+      sizes:sk&&at[sk]?[String(at[sk]).replace(/^maat\s+/i,'')]:(size?[size]:[]),url:'https://www.marktplaats.nl'+l.vipUrl,cond:at.condition||'Tweedehands',color:at.color||'',
+      desc:(l.description||'').slice(0,400),loc:(l.location||{}).cityName||'',score:0,w:''};
+  }).filter(p=>p.imgs.length&&p.title);
+}
+function lSortItems(){
+  if(LIVE.sort==='std'){LIVE.items.sort((a,b)=>a.ord-b.ord);return;}
+  const d=LIVE.sort==='low'?1:-1;
+  LIVE.items.sort((a,b)=>(!a.price)-(!b.price)||d*(a.price-b.price));
+}
+async function lSearch(){
+  const text=$('lq').value.trim(); if(!text){$('lq').focus();return;}
+  const size=$('lsize').value.trim(), mx=parseFloat($('lmax').value)||0, run=++LIVE.run;
+  $('lres').innerHTML='<div class="lload"><span>🛍️</span><br>Even in de winkels kijken…</div>';
+  const jobs=[]; if(LIVE.shops.has('ay'))jobs.push(['ABOUT YOU',lAboutYou(text,size,mx)]); if(LIVE.shops.has('mp'))jobs.push(['Marktplaats',lMarktplaats(text,size,mx)]);
+  const res=await Promise.allSettled(jobs.map(j=>j[1]));
+  if(run!==LIVE.run)return;
+  const lists=[],fails=[];
+  res.forEach((r,i)=>{if(r.status==='fulfilled')lists.push(r.value);else fails.push(jobs[i][0]);});
+  const items=[]; const n=Math.max(0,...lists.map(l=>l.length));
+  for(let i=0;i<n;i++)lists.forEach(l=>{if(l[i])items.push(l[i]);});
+  items.forEach((p,i)=>p.ord=i);
+  LIVE.items=items; lSortItems(); lRender(fails);
+  $('lres').scrollIntoView({behavior:'smooth'});
+}
+function lRender(fails){
+  const size=$('lsize').value.trim();
+  let h='';
+  if(fails.length)h+=`<div class="note" style="margin-bottom:10px">😿 ${esc(fails.join(' en '))} reageert even niet. Probeer het zo nog eens.</div>`;
+  if(!LIVE.items.length){
+    if(!fails.length)h+=`<div class="card"><b>Niks gevonden 🙈</b><p class="sub" style="margin-bottom:0">Probeer een korter zoekwoord, een andere maat of een hogere prijs.</p></div>`;
+    $('lres').innerHTML=h;return;
+  }
+  h+=`<div class="summary">💕 <b>${LIVE.items.length}</b> producten gevonden – tik op een foto voor meer</div><div class="lgrid">`;
+  LIVE.items.forEach((p,i)=>{
+    const sz=p.sizes.length?(size&&p.sizes.some(s=>sameSize(s,size))?'Maat '+esc(size)+' ✓':(p.sizes.length>4?p.sizes.length+' maten':'Maat '+esc(p.sizes.join(' · ')))):'Maat: zie winkel';
+    h+=`<div class="lp"><div class="ph" onclick="lOpen(${i})"><img loading="lazy" alt="${escA(p.title)}" src="${escA(p.imgs[0]+p.w)}"><span class="tag">${p.k==='ay'?'💜':'🏷️'} ${p.shop}</span>${p.imgs.length>1?`<span class="pc">📷 ${p.imgs.length}</span>`:''}</div>
+    <div class="bd" onclick="lOpen(${i})"><div class="ti">${esc(p.title)}</div><div class="pr">${esc(p.ptxt)}${p.was>p.price?`<s>${euro(p.was)}</s>`:''}</div><div class="sz">${sz}</div>
+    <button class="add" onclick="event.stopPropagation();lAdd(${i},true)">＋ In mandje</button></div></div>`;
+  });
+  h+=`</div><div class="note">Prijzen en voorraad komen live uit de winkel. Afrekenen doe je in de winkel zelf, via de link bij het product ✨</div>`;
+  $('lres').innerHTML=h;
+}
+function lOpen(i){
+  const p=LIVE.items[i]; if(!p)return;
+  const want=$('lsize').value.trim();
+  LIVE.cur=i; LIVE.sel=p.sizes.find(s=>sameSize(s,want))||(p.sizes.length===1?p.sizes[0]:'');
+  openModal(p.shop);
+  lPreview();
+}
+function lPreview(){
+  const p=LIVE.items[LIVE.cur]; if(!p)return;
+  const big=p.w?'?width=900':'';
+  let h=`<div class="gal" id="gal" onscroll="galDot()">${p.imgs.map((u,k)=>`<img alt="Foto ${k+1} van ${escA(p.title)}" src="${escA(u+big)}">`).join('')}</div>`;
+  h+=`<div class="galn" id="galn">Foto 1 van ${p.imgs.length}</div>`;
+  if(p.imgs.length>1)h+=`<div class="thumbs" id="thumbs">${p.imgs.map((u,k)=>`<img class="${k?'':'on'}" alt="" src="${escA(u+(p.w?'?width=120':''))}" onclick="galGo(${k})">`).join('')}</div>`;
+  h+=`<div class="pvt">${esc(p.title)}</div><div class="pvp">${esc(p.ptxt)}${p.was>p.price?`<s>${euro(p.was)}</s>`:''}</div>`;
+  const meta=[p.cond,p.color,p.loc?'📍 '+p.loc:''].filter(Boolean);
+  if(meta.length)h+=`<div class="pvm">${esc(meta.join(' · '))}</div>`;
+  h+=`<label>Maat</label>`;
+  h+=p.sizes.length?`<div class="chips" style="margin-top:0">${p.sizes.map((s,k)=>chip(esc(s),s===LIVE.sel,`lPick(${k})`)).join('')}</div>`:`<div class="pvm">Staat er niet bij – kijk even in de winkel.</div>`;
+  if(p.desc)h+=`<div class="pvd">${esc(p.desc)}</div>`;
+  h+=`<button class="bigbtn" onclick="lAdd(${LIVE.cur},false)">In mijn mandje 🛒</button>`;
+  h+=`<a class="bigbtn blue pvl" target="_blank" rel="noopener" href="${escA(p.url)}">Bekijk bij ${p.shop} ›</a>`;
+  h+=`<div class="chips" style="justify-content:center"><button class="chip" onclick="lCopy()">🔗 Link kopiëren</button></div><div class="pvu">${esc(p.url)}</div>`;
+  const keep=$('gal')?$('gal').scrollLeft:0;
+  $('cmB').innerHTML=h; $('gal').scrollLeft=keep; galDot();
+}
+function lPick(k){const p=LIVE.items[LIVE.cur];LIVE.sel=LIVE.sel===p.sizes[k]?'':p.sizes[k];lPreview();}
+function galDot(){
+  const g=$('gal'); if(!g)return; const k=Math.round(g.scrollLeft/Math.max(1,g.clientWidth)), n=g.children.length;
+  $('galn').textContent=`Foto ${Math.min(n,k+1)} van ${n}`;
+  document.querySelectorAll('#thumbs img').forEach((t,j)=>t.classList.toggle('on',j===k));
+}
+function galGo(k){const g=$('gal');g.scrollTo({left:k*g.clientWidth,behavior:'smooth'});}
+function lCopy(){
+  const p=LIVE.items[LIVE.cur]; if(!p)return;
+  const ok=()=>showToast('Link gekopieerd 🔗');
+  try{navigator.clipboard.writeText(p.url).then(ok,()=>lCopyOld(p.url,ok));}catch(e){lCopyOld(p.url,ok);}
+}
+function lCopyOld(t,ok){const i=document.createElement('textarea');i.value=t;document.body.appendChild(i);i.select();try{document.execCommand('copy');ok();}catch(e){}i.remove();}
+function lAdd(i,fromGrid){
+  const p=LIVE.items[i]; if(!p)return;
+  const want=$('lsize').value.trim();
+  let size=fromGrid?(p.sizes.find(s=>sameSize(s,want))||(p.sizes.length===1?p.sizes[0]:'')):LIVE.sel;
+  if(p.sizes.length>1&&!size){ if(fromGrid)lOpen(i); showToast('Kies eerst je maat 💕'); return; }
+  const key=p.id+'|'+size;
+  if(CART.some(c=>c.key===key)){showToast('Zit al in je mandje 🛒',()=>go('cart'));return;}
+  CART.push({key,id:p.id,shop:p.shop,title:p.title,price:p.price,ptxt:p.ptxt,img:p.imgs[0]+(p.w?'?width=300':''),size,url:p.url});
+  saveCart(); if(!fromGrid)closeModal();
+  showToast('In je mandje gedaan 🛒 Tik om te bekijken',()=>go('cart'));
+  try{navigator.vibrate&&navigator.vibrate(20);}catch(e){}
+}
+/* ---------- Winkelmandje ---------- */
+function saveCart(){store('julia_cart',CART);cartBadge();}
+function cartBadge(){const n=$('cartN');n.textContent=CART.length;n.hidden=!CART.length;}
+function cartTotal(){return CART.reduce((s,c)=>s+(c.price||0),0);}
+function cartDel(n){CART.splice(n,1);saveCart();renderCart();}
+function cartClear(){CART=[];saveCart();renderCart();showToast('Mandje is leeg 🧺');}
+function renderCart(){
+  let h='';
+  if(!CART.length){
+    h=`<div class="card"><h2>Winkelmandje 🛒</h2><p class="sub">Je mandje is nog leeg. Ga lekker live shoppen!</p><button class="btn" style="margin-top:0" onclick="go('live')">Naar live shoppen ✨</button></div>`;
+  }else{
+    const open=CART.filter(c=>!c.price).length;
+    h=`<div class="card"><h2>Winkelmandje 🛒</h2><p class="sub">${CART.length} ${CART.length===1?'product':'producten'} bewaard</p>
+    <div class="ctot"><span>Totaal</span><b>${euro(cartTotal())}</b></div>
+    ${open?`<div class="note" style="margin-top:4px">${open} ${open===1?'product heeft':'producten hebben'} geen vaste prijs en ${open===1?'telt':'tellen'} niet mee.</div>`:''}
+    <div class="note">Afrekenen doe je in de winkel zelf: tik bij elk product op "Naar winkel".</div></div>`;
+    CART.forEach((c,n)=>{
+      h+=`<div class="ci"><img alt="" src="${escA(c.img)}"><div class="ct"><b>${esc(c.title)}</b><small>${esc(c.shop)}${c.size?' · maat '+esc(c.size):''}</small><div class="pr">${esc(c.ptxt)}</div>
+      <div class="ca"><a target="_blank" rel="noopener" href="${escA(c.url)}">Naar winkel ›</a><button onclick="cartDel(${n})">Verwijder</button></div></div></div>`;
+    });
+    h+=`<div class="chips" style="justify-content:center"><button class="chip" onclick="cartClear()">🧹 Mandje leegmaken</button></div>`;
+  }
+  $('cartBody').innerHTML=h;
+}
+lRenderOpts(); cartBadge();
+</script>
+
+</body>
+</html>
